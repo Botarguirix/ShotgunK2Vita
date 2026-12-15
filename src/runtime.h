@@ -10,6 +10,7 @@ int sg_should_quit(void);
 /* The game called run() (SUGAR cart reboot): relaunch the app. */
 int sg_restart_requested(void);
 void sg_close(void);
+void sg_set_skip_draw(int skip);
 int sg_step(unsigned buttons,int lx,int ly,int rx,int ry,int touch,int x,int y);
 void sg_report_state(void);
 unsigned sg_lua_memory_kb(void);

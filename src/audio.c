@@ -25,6 +25,7 @@
 typedef struct {char key[96],path[1536];int16_t *pcm;uint32_t frames,rate;int channels,music;float volume;} Asset;
 typedef struct {int asset,channel,type,loop;float volume,pan,pitch,fade;} Command;
 typedef struct {int asset;uint64_t position;uint32_t step;float volume,pan;} Voice;
+int sg_audio_debug_nomusic;
 enum {PLAY_FX,PLAY_MUSIC,NEXT_MUSIC,FX_GAIN,MUSIC_GAIN,DELETE_FX,CHANNEL_VOLUME,CHANNEL_PAN};
 static Asset assets[ASSETS];static int asset_count;
 static Command queue[QUEUE];static _Atomic unsigned head,tail,dropped;
@@ -106,6 +107,7 @@ static int playfx(lua_State *L){
 static int playmusic(lua_State *L){
  int id=lua_isnoneornil(L,1)?-1:find_asset(luaL_checkstring(L,1),1);
  if(id<0&&!lua_isnoneornil(L,1))return luaL_error(L,"Unknown music: %s",lua_tostring(L,1));
+ if(sg_audio_debug_nomusic)return 0;
  push((Command){.type=PLAY_MUSIC,.asset=id,.loop=lua_toboolean(L,3),.fade=fmax(0,luaL_optnumber(L,4,0))});return 0;
 }
 static int nextmusic(lua_State *L){int id=find_asset(luaL_checkstring(L,1),1);if(id<0)return luaL_error(L,"Unknown queued music");push((Command){.type=NEXT_MUSIC,.asset=id,.loop=lua_toboolean(L,3)});return 0;}

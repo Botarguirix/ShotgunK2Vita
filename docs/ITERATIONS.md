@@ -1,5 +1,8 @@
 # Entregas / Deliveries
 
+ES: 00.86 (Steam, privada): parches restaurados, lua_jit=1 y profile=0 por defecto, watchdog; 42,0 a 50,8 fps medios en consola (repetición grabada). La 00.85 rindió peor que la base por faltarle los parches.
+EN: 00.86 (Steam, private): patches restored, lua_jit=1/profile=0 defaults, watchdog; 42.0 to 50.8 mean fps on console.
+
 ES: 00.85 (Steam SGKV00002): audio con hilo decodificador, presentación indexada P8, watchdog; sin medición de hardware todavía. Ver docs/STATUS_ITERATION85.md.
 EN: 00.85 (Steam SGKV00002): decoder-thread audio, indexed P8 present, watchdog; hardware measurement pending.
 

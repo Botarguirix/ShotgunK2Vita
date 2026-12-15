@@ -530,7 +530,11 @@ static void line_dump(void){
  }
  memset(line_tab,0,sizeof(line_tab));line_used=0;line_frames=0;line_entities=0;line_window_start=now;
 }
-static int frame_call(lua_State *L){lua_getglobal(L,"ents");if(lua_istable(L,-1))sg_perf.entities=lua_objlen(L,-1);lua_pop(L,1);sg_diag_phase(SG_DIAG_UPDATE);uint64_t start=sg_now_us();line_last=start;line_phase='U';lib_callbacks(L,"_lib_update");lua_getglobal(L,"_update");if(lua_isfunction(L,-1))lua_call(L,0,0);else lua_pop(L,1);sg_perf.update_us=sg_now_us()-start;sg_diag_phase(SG_DIAG_DRAW);start=sg_now_us();line_last=start;line_phase='D';lua_getglobal(L,"_draw");if(lua_isfunction(L,-1))lua_call(L,0,0);else lua_pop(L,1);lib_callbacks(L,"_lib_draw");sg_perf.draw_us=sg_now_us()-start;line_phase='O';return 0;}
+/* Draw skipping (VitaComun 05): when the previous frame overran, the next one runs
+ * _update only and re-presents the last picture, so game time keeps its 60 Hz pace. */
+static int skip_draw_next;
+void sg_set_skip_draw(int skip){skip_draw_next=skip;}
+static int frame_call(lua_State *L){lua_getglobal(L,"ents");if(lua_istable(L,-1))sg_perf.entities=lua_objlen(L,-1);lua_pop(L,1);sg_diag_phase(SG_DIAG_UPDATE);uint64_t start=sg_now_us();line_last=start;line_phase='U';lib_callbacks(L,"_lib_update");lua_getglobal(L,"_update");if(lua_isfunction(L,-1))lua_call(L,0,0);else lua_pop(L,1);sg_perf.update_us=sg_now_us()-start;sg_diag_phase(SG_DIAG_DRAW);start=sg_now_us();line_last=start;line_phase='D';if(!skip_draw_next){lua_getglobal(L,"_draw");if(lua_isfunction(L,-1))lua_call(L,0,0);else lua_pop(L,1);lib_callbacks(L,"_lib_draw");}sg_perf.draw_us=sg_now_us()-start;line_phase='O';return 0;}
 static int traceback(lua_State *L){
     char message[8192];const char *error=lua_tostring(L,1);
     size_t used=(size_t)snprintf(message,sizeof(message),"%s\nstack traceback:",error?error:"Non-string Lua error");

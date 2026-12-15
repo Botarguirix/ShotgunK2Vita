@@ -16,6 +16,7 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--vpk-only',action='store_true',required=True)
 p.add_argument('--steam-build',type=Path,default=None)
 p.add_argument('--legacy-build',type=Path,default=None,help='Retired APK 1.5 variant; omit')
+p.add_argument('--private-patches',action='store_true',help='Allow the owner-only embedded code patches; the delivery must never be published')
 p.add_argument('--output',type=Path,help='New, nonexistent delivery directory')
 a=p.parse_args()
 version=re.search(r'set\(SG_BUILD_VERSION "([^"]+)"\)',(root/'CMakeLists.txt').read_text()).group(1)
@@ -27,8 +28,9 @@ for variant,build,name,title in items:
     record=validate(build/name,require_art=True)
     if record['sfo'].get('TITLE_ID')!=title or record['sfo'].get('APP_VER')!=version:raise ValueError('Unexpected SFO identity')
     header=build/'generated/code_patches.h'
-    if variant=='steam' and (not header.is_file() or '#define SG_CODE_PATCH_COUNT 0' not in header.read_text()):
-        raise ValueError('Public packaging requires zero private code patches')
+    if variant=='steam' and not a.private_patches and (not header.is_file() or '#define SG_CODE_PATCH_COUNT 0' not in header.read_text()):
+        raise ValueError('Public packaging requires zero private code patches (use --private-patches for an owner-only delivery)')
+    record['private_patches']=header.read_text().split('SG_CODE_PATCH_COUNT')[1].split()[0] if header.is_file() else 'unknown'
     with zipfile.ZipFile(build/name) as z:
         allowed={'eboot.bin','sce_sys/param.sfo','sce_sys/icon0.png','sce_sys/pic0.png','sce_sys/livearea/contents/bg0.png','sce_sys/livearea/contents/startup.png','sce_sys/livearea/contents/template.xml','performance.cfg','loader.bin'}
         if not set(z.namelist())<=allowed:raise ValueError('Unexpected VPK content')
@@ -55,6 +57,6 @@ for name in filter(None,tracked):
     target=snapshot/name;target.parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(source,target)
 (out/'validation.json').write_text(json.dumps(checks,indent=2),encoding='utf-8')
-(out/'iteration.json').write_text(json.dumps({'version':version,'release':'iteration '+version,'upload_only':[item[2] for item in items]},indent=2))
+(out/'iteration.json').write_text(json.dumps({'version':version,'release':'iteration '+version,'upload_only':[item[2] for item in items],'private_patches':a.private_patches,'publishable':not a.private_patches},indent=2))
 finalize(root,out,version,evidence_dir=root/'reports/iterations'/version)
 print(str(out))

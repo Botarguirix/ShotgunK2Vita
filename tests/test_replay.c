@@ -6,6 +6,7 @@
  * Usage: sg_replay_probe <fixture copy of the prepared game>
  * SG_REPLAY_DIR is set by CMake to a directory inside the build tree. */
 #include "runtime.h"
+#include "perf.h"
 #include "input_replay.h"
 #include "graphics.h"
 #include <dirent.h>
@@ -42,6 +43,7 @@ static unsigned script(int frame,unsigned char *rx,unsigned char *ry){
  return b;
 }
 /* mode 1 records the script; mode 2 replays with idle physical inputs. */
+static double sum_update,sum_draw;static unsigned timed_frames;
 static int run(const char *root,int mode,uint64_t *frames_hash,unsigned *frames_run){
  srand(1);/* Vita starts each process with the default rand() state. */
  SgReplay r;if(!sg_replay_start(&r,mode,root,stdout))return 0;
@@ -49,8 +51,13 @@ static int run(const char *root,int mode,uint64_t *frames_hash,unsigned *frames_
  for(;ok&&f<FRAMES;f++){
   unsigned char lx=128,ly=128,rx=128,ry=128;unsigned buttons=mode==1?script((int)f,&rx,&ry):0;
   sg_replay_frame(&r,&buttons,&lx,&ly,&rx,&ry,buttons,stdout);
+  /* SG_SKIP_MASK=k leaves every k-th frame out of the hash; with SG_SKIP_DRAW it also skips
+   * that frame's _draw, so equal hashes prove draw skipping never changes game state. */
+  int mask_k=getenv("SG_SKIP_MASK")?atoi(getenv("SG_SKIP_MASK")):0,masked=mask_k>1&&(int)(f%(unsigned)mask_k)==mask_k-1;
+  if(getenv("SG_SKIP_DRAW"))sg_set_skip_draw(masked);
   ok=sg_step(buttons,lx,ly,rx,ry,0,160,90);sg_present(pixels,320,180);
-  h=fnv(h,pixels,320*180*4);
+  if(f>=1500){sum_update+=sg_perf.update_us;sum_draw+=sg_perf.draw_us;timed_frames++;}
+  if(!masked)h=fnv(h,pixels,320*180*4);
   if(mode==1&&f%400==399&&getenv("SG_DUMP_PPM")){char dn[512];snprintf(dn,sizeof(dn),"%s_%u.ppm",getenv("SG_DUMP_PPM"),f);FILE *o=fopen(dn,"wb");if(o){fprintf(o,"P6\n320 180\n255\n");for(int i=0;i<320*180;i++){unsigned char c[3]={pixels[i],pixels[i]>>8,pixels[i]>>16};fwrite(c,1,3,o);}fclose(o);}}
  }
  if(!ok)fprintf(stderr,"run mode=%d frame=%u error=%s\n",mode,f,sg_error());
@@ -68,6 +75,7 @@ int main(int argc,char **argv){
  printf("frames recorded=%u replayed=%u hash_record=%016llx hash_replay=%016llx\n",nrec,nrep,(unsigned long long)rec,(unsigned long long)rep);
  printf("real_save files=%d->%d hash=%016llx->%016llx replay_save_files=%d\n",files_before,files_after,(unsigned long long)before,(unsigned long long)after,replay_files);
  int same=nrec==FRAMES&&nrep==FRAMES&&rec==rep,untouched=before==after&&files_before==files_after;
+printf("lua_time_pc frames=%u update_ms=%.3f draw_ms=%.3f\n",timed_frames,timed_frames?sum_update/timed_frames/1000:0,timed_frames?sum_draw/timed_frames/1000:0);
  printf("REPLAY_DETERMINISTIC=%s\nREPLAY_REAL_SAVE_UNTOUCHED=%s\n",same?"passed":"failed",untouched?"passed":"failed");
  return same&&untouched?0:1;
 }

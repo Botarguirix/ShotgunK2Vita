@@ -47,14 +47,24 @@ run audio "$build/sg_audio_probe" "$GAME" "$output/audio.wav" ogg
 printf "skipped no-hdtext: option does not exist in this tree\n" >> "$output/summary.txt"
 mkdir -p "$output/replay-fixture";cp -a "$GAME"/. "$output/replay-fixture/";rm -rf "$build/replay-test"
 run replay "$build/sg_replay_probe" "$output/replay-fixture"
-# Optional private code.lua patch (never published): the replay must keep the same frame hash.
-PATCH=${PATCH:-private/patches/steam_fast_paths.diff}
-if [ -f "$PATCH" ]; then
-mkdir -p "$output/replay-patched-fixture";cp -a "$GAME"/. "$output/replay-patched-fixture/";rm -rf "$build/replay-test"
-python -I tools/apply_fast_paths.py "$output/replay-patched-fixture/code.lua" --patch "$PATCH" >/dev/null
-run replay-patched "$build/sg_replay_probe" "$output/replay-patched-fixture"
-test "$(grep -o "hash_record=[0-9a-f]*" "$output/replay.log")" = "$(grep -o "hash_record=[0-9a-f]*" "$output/replay-patched.log")"
-else printf "skipped replay-patched: no private patch file\n" >> "$output/summary.txt"; fi
+# Draw skipping must not change game state: same hashes with and without skipped _draw calls.
+mkdir -p "$output/skip-ref-fixture";cp -a "$GAME"/. "$output/skip-ref-fixture/";rm -rf "$build/replay-test"
+SG_SKIP_MASK=3 run skip-ref "$build/sg_replay_probe" "$output/skip-ref-fixture"
+mkdir -p "$output/skip-fixture";cp -a "$GAME"/. "$output/skip-fixture/";rm -rf "$build/replay-test"
+SG_SKIP_MASK=3 SG_SKIP_DRAW=1 run draw-skip "$build/sg_replay_probe" "$output/skip-fixture"
+test "$(grep -o "hash_record=[0-9a-f]*" "$output/skip-ref.log")" = "$(grep -o "hash_record=[0-9a-f]*" "$output/draw-skip.log")" || { failed=$((failed+1)); printf 'FAIL draw-skip-state\n' | tee -a "$output/summary.txt"; }
+# Private optimized code.lua (embedded in owner-only builds, never published): the replay must keep the same frame hash.
+OPT=${OPT:-private/patches/steam_code_optimized.lua}
+if [ -f "$OPT" ]; then
+P=$(pwd -W)
+cmake -S . -B "$build-patched" -G Ninja -DSG_HOST_PROBE=ON -DSG_HOST_LUAJIT_ROOT="$P/$HOSTJIT" -DSG_STEAM_SGR_EXPERIMENTAL=ON -DSG_LUAJIT_EXPERIMENTAL=OFF -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=gcc \
+  "-DCMAKE_C_FLAGS=-O1 -include $P/tests/host_compat_mingw.h" -DSG_PATCH_ORIGINAL="$P/$GAME/code.lua" -DSG_PATCH_OPTIMIZED="$P/$OPT" -DSG_PATCH_TARGET="$P/$GAME/code.lua" > "$output/configure-patched.log" 2>&1
+cmake --build "$build-patched" --target sg_replay_probe > "$output/build-patched.log" 2>&1
+mkdir -p "$output/replay-patched-fixture";cp -a "$GAME"/. "$output/replay-patched-fixture/";rm -rf "$build-patched/replay-test"
+run replay-patched "$build-patched/sg_replay_probe" "$output/replay-patched-fixture"
+grep -q "vita_code_patches=[1-9][0-9]*/" "$output/replay-patched.log" || { failed=$((failed+1)); printf 'FAIL replay-patched-no-patches-applied\n' | tee -a "$output/summary.txt"; }
+test "$(grep -o "hash_record=[0-9a-f]*" "$output/replay.log")" = "$(grep -o "hash_record=[0-9a-f]*" "$output/replay-patched.log")" || { failed=$((failed+1)); printf 'FAIL replay-patched-hash\n' | tee -a "$output/summary.txt"; }
+else printf "skipped replay-patched: no private optimized script\n" >> "$output/summary.txt"; fi
 printf 'skipped diagnostics (needs fork/wait; run check_iteration.sh on Linux/WSL)\n' >> "$output/summary.txt"
 if [ "$failed" -eq 0 ]; then printf 'PASS iteration=%s host=MinGW-UCRT64 sanitizers=none diagnostics=skipped hardware=pending\n' "$iteration" > "$output/result.txt"; else printf 'FAIL iteration=%s failed=%s\n' "$iteration" "$failed" > "$output/result.txt"; fi
 cat "$output/result.txt"
