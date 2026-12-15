@@ -1,5 +1,8 @@
 # Entregas / Deliveries
 
+ES: 00.88 (Steam, privada): mods por .zip en mods_in/; un mod sin contenido tumba el juego y se rechaza.
+EN: 00.88 (Steam, private): drop-in mod .zip in mods_in/; contentless mods crash the game and are rejected.
+
 ES: 00.87 (Steam, privada): 29 parches; 50,9 a 52,4 fps medios en consola (repetición grabada).
 EN: 00.87 (Steam, private): 29 patches; 50.9 to 52.4 mean fps on console.
 

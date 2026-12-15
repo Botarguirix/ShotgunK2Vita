@@ -17,7 +17,7 @@ trap 'printf "FAIL iteration=%s evidence=%s\n" "$iteration" "$output" >&2' ERR
 build="build-host/iteration-$iteration-mingw"
 cmake -S . -B "$build" -G Ninja -DSG_HOST_PROBE=ON -DSG_HOST_LUAJIT_ROOT="$(pwd -W)/$HOSTJIT" -DSG_STEAM_SGR_EXPERIMENTAL=ON -DSG_LUAJIT_EXPERIMENTAL=OFF -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=gcc \
   "-DCMAKE_C_FLAGS=-O1 -include $(pwd -W)/tests/host_compat_mingw.h" > "$output/configure.log" 2>&1
-cmake --build "$build" --target sg_inputs_probe sg_input_cache_probe sg_triangles_probe sg_aim_probe sg_combat_probe sg_touch_guard_probe sg_controller_movement_probe sg_shadow_budget_probe sg_draw_metrics_probe sg_palette_budget_probe sg_achievements_probe sg_local_ui_probe sg_options_probe sg_present_probe sg_text_probe sg_pad_repeat_probe sg_fast_paths_probe sg_replay_probe sg_iteration_probe sg_gameover_probe sg_audio_probe > "$output/build.log" 2>&1
+cmake --build "$build" --target sg_inputs_probe sg_input_cache_probe sg_triangles_probe sg_aim_probe sg_combat_probe sg_touch_guard_probe sg_controller_movement_probe sg_shadow_budget_probe sg_draw_metrics_probe sg_palette_budget_probe sg_achievements_probe sg_local_ui_probe sg_options_probe sg_present_probe sg_text_probe sg_pad_repeat_probe sg_fast_paths_probe sg_replay_probe sg_iteration_probe sg_gameover_probe sg_audio_probe sg_mod_zip_probe > "$output/build.log" 2>&1
 failed=0
 run(){ local name=$1;shift;if "$@" > "$output/$name.log" 2>&1; then printf 'ok %s\n' "$name" | tee -a "$output/summary.txt"; else failed=$((failed+1)); printf 'FAIL %s\n' "$name" | tee -a "$output/summary.txt"; fi; }
 run iteration "$build/sg_iteration_probe" "$GAME"
@@ -65,6 +65,7 @@ run replay-patched "$build-patched/sg_replay_probe" "$output/replay-patched-fixt
 grep -q "vita_code_patches=[1-9][0-9]*/" "$output/replay-patched.log" || { failed=$((failed+1)); printf 'FAIL replay-patched-no-patches-applied\n' | tee -a "$output/summary.txt"; }
 test "$(grep -o "hash_record=[0-9a-f]*" "$output/replay.log")" = "$(grep -o "hash_record=[0-9a-f]*" "$output/replay-patched.log")" || { failed=$((failed+1)); printf 'FAIL replay-patched-hash\n' | tee -a "$output/summary.txt"; }
 else printf "skipped replay-patched: no private optimized script\n" >> "$output/summary.txt"; fi
+if python tests/test_mod_zip.py "$(pwd -W)/$build/sg_mod_zip_probe.exe" > "$output/mod-zip.log" 2>&1; then printf 'ok mod-zip\n' | tee -a "$output/summary.txt"; else failed=$((failed+1)); printf 'FAIL mod-zip\n' | tee -a "$output/summary.txt"; fi
 printf 'skipped diagnostics (needs fork/wait; run check_iteration.sh on Linux/WSL)\n' >> "$output/summary.txt"
 if [ "$failed" -eq 0 ]; then printf 'PASS iteration=%s host=MinGW-UCRT64 sanitizers=none diagnostics=skipped hardware=pending\n' "$iteration" > "$output/result.txt"; else printf 'FAIL iteration=%s failed=%s\n' "$iteration" "$failed" > "$output/result.txt"; fi
 cat "$output/result.txt"
