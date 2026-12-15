@@ -1,5 +1,8 @@
 # EES: 00.89 (Steam, privada): carpetas de mods sin script.lua/modes/ se apartan a mods_in/rejected/.\nEN: 00.89 (Steam, private): mod folders without script.lua/modes/ move to mods_in/rejected/.\n\nntregas / Deliveries
 
+ES: 00.90 (Steam, privada): contornos de movimiento invisibles con mods (mismo color que la baldosa); parche 30.
+EN: 00.90 (Steam, private): move outlines hidden under mods (same colour as the tile); patch 30.
+
 ES: 00.88 (Steam, privada): mods por .zip en mods_in/; un mod sin contenido tumba el juego y se rechaza.
 EN: 00.88 (Steam, private): drop-in mod .zip in mods_in/; contentless mods crash the game and are rejected.
 
