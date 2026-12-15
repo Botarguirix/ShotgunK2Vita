@@ -10,7 +10,7 @@
 
 ### Versión y apps
 
-Versión pública preparada: **0.78 alpha** (build **00.78**; iteración de trabajo actual: **00.88**, ver docs/STATUS_ITERATION88.md). Runtime homebrew en C que ejecuta Lua/LuaJIT con una implementación parcial de SUGAR. No ejecuta el EXE de Windows ni el binario de Android.
+Versión pública preparada: **0.78 alpha** (build **00.78**; iteración de trabajo actual: **00.89**, ver docs/STATUS_ITERATION89.md). Runtime homebrew en C que ejecuta Lua/LuaJIT con una implementación parcial de SUGAR. No ejecuta el EXE de Windows ni el binario de Android.
 
 | App | ID | Datos del usuario |
 |---|---|---|

@@ -272,11 +272,11 @@ static int install_one_zip(const char *root,const char *zipname,FILE *log){
  mz_uint n=mz_zip_reader_get_num_files(&z);int rooted=0,ok=1,files=0,content=0;
  for(mz_uint i=0;i<n;i++){char nm[512];if(!mz_zip_reader_get_filename(&z,i,nm,sizeof(nm)))continue;
   if(!strcmp(nm,"info.lua"))rooted=1;
-  if(strstr(nm,"script.lua")||strstr(nm,"lang/")||strstr(nm,"modes/"))content=1;
+  if(strstr(nm,"script.lua")||strstr(nm,"modes/"))content=1;
   if(strncmp(nm,"__MACOSX",8)&&!safe_zip_name(nm)){if(log)fprintf(log,"steam_mod_zip_unsafe=%s in %s\n",nm,zipname);mz_zip_reader_end(&z);return 0;}}
  snprintf(dest,sizeof(dest),"%s/mods/%s",root,base);struct stat st;
- /* The game itself crashes in load_mods on a mod with no script, lang or modes. */
- if(!content){if(log)fprintf(log,"steam_mod_zip_empty=%s (needs script.lua, lang/ or modes/)\n",zipname);mz_zip_reader_end(&z);return 0;}
+ /* The game itself crashes in load_mods on a mod with no script or modes folder (mod.lang is never set). */
+ if(!content){if(log)fprintf(log,"steam_mod_zip_empty=%s (needs script.lua or modes/)\n",zipname);mz_zip_reader_end(&z);return 0;}
  if(!rooted){/* a zip with a top folder: skip it when that folder is installed */
   for(mz_uint i=0;i<n;i++){char nm[512];if(!mz_zip_reader_get_filename(&z,i,nm,sizeof(nm))||!strncmp(nm,"__MACOSX",8))continue;
    char *sl=strchr(nm,'/');if(sl)*sl=0;if(!safe_zip_name(nm))break;snprintf(base,sizeof(base),"%s",nm);snprintf(dest,sizeof(dest),"%s/mods/%s",root,nm);break;}
@@ -297,12 +297,33 @@ static int install_one_zip(const char *root,const char *zipname,FILE *log){
   snprintf(to,sizeof(to),"%s/%s",done,zipname);remove(to);rename(path,to);}
  return ok;
 }
+static void quarantine_empty_mods(const char *root,FILE *log);
 int sg_steam_install_mod_zips(const char *root,FILE *log){
- char path[1600];snprintf(path,sizeof(path),"%s/mods_in",root);DIR *d=opendir(path);if(!d)return 0;
- int installed=0;struct dirent *e;
+ int installed=0;
+ char path[1600];snprintf(path,sizeof(path),"%s/mods_in",root);DIR *d=opendir(path);if(!d){quarantine_empty_mods(root,log);return 0;}
+ struct dirent *e;
  while((e=readdir(d))){size_t l=strlen(e->d_name);
   if(l>4&&!strcasecmp(e->d_name+l-4,".zip")&&install_one_zip(root,e->d_name,log))installed++;}
- closedir(d);return installed;
+ closedir(d);quarantine_empty_mods(root,log);return installed;
+}
+/* Same rule for folders copied by hand: without script.lua or a modes/ folder
+ * the game dies in load_mods, so move such a folder to mods_in/rejected/. */
+static void quarantine_empty_mods(const char *root,FILE *log){
+ char path[1600],from[1600],to[1600];snprintf(path,sizeof(path),"%s/mods",root);
+ DIR *d=opendir(path);if(!d)return;struct dirent *e;struct stat st;
+ while((e=readdir(d))){
+  if(e->d_name[0]=='.')continue;
+  snprintf(from,sizeof(from),"%s/mods/%s",root,e->d_name);if(stat(from,&st)||!S_ISDIR(st.st_mode))continue;
+  snprintf(path,sizeof(path),"%s/info.lua",from);if(stat(path,&st))continue;
+  snprintf(path,sizeof(path),"%s/script.lua",from);if(!stat(path,&st))continue;
+  snprintf(path,sizeof(path),"%s/modes",from);if(!stat(path,&st)&&S_ISDIR(st.st_mode))continue;
+  snprintf(path,sizeof(path),"%s/mods_in/rejected",root);mkdir(path,0777);
+  snprintf(to,sizeof(to),"%s/%s",path,e->d_name);
+  if(!stat(to,&st)){if(log)fprintf(log,"steam_mod_rejected_exists=%s\n",e->d_name);continue;}
+  if(log)fprintf(log,"steam_mod_rejected=%s (no script.lua or modes/; moved to mods_in/rejected)\n",e->d_name);
+  rename(from,to);
+ }
+ closedir(d);
 }
 static void convert_mods(const char *root,FILE *log){
  char zdir[1600];snprintf(zdir,sizeof(zdir),"%s/mods",root);mkdir(zdir,0777);snprintf(zdir,sizeof(zdir),"%s/mods_in",root);mkdir(zdir,0777);
