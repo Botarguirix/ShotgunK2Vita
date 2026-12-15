@@ -56,6 +56,9 @@ static int run(const char *root,int mode,uint64_t *frames_hash,unsigned *frames_
   int mask_k=getenv("SG_SKIP_MASK")?atoi(getenv("SG_SKIP_MASK")):0,masked=mask_k>1&&(int)(f%(unsigned)mask_k)==mask_k-1;
   if(getenv("SG_SKIP_DRAW"))sg_set_skip_draw(masked);
   ok=sg_step(buttons,lx,ly,rx,ry,0,160,90);sg_present(pixels,320,180);
+  if(getenv("SG_ENT_REPORT")&&mode==1&&(f==1790||f==2390)){
+   sg_host_eval("local G={} for _,e in ipairs(ents) do local ks={} for k,v in pairs(e) do if type(k)=='string' then ks[#ks+1]=k end end table.sort(ks) local sig=table.concat(ks,',') local g=G[sig] if not g then g={n=0,dp=e.dp,upd=e.upd~=nil,dr=e.dr~=nil,sig=sig} G[sig]=g end g.n=g.n+1 end local a={} for _,g in pairs(G) do a[#a+1]=g end table.sort(a,function(x,y) return x.n>y.n end) for i=1,math.min(7,#a) do local g=a[i] print('ENTSTAT n='..g.n..' dp='..tostring(g.dp)..' upd='..tostring(g.upd)..' dr='..tostring(g.dr)..' keys='..g.sig:sub(1,150)) end");
+  }
   if(f>=1500){sum_update+=sg_perf.update_us;sum_draw+=sg_perf.draw_us;timed_frames++;}
   if(!masked)h=fnv(h,pixels,320*180*4);
   if(mode==1&&f%400==399&&getenv("SG_DUMP_PPM")){char dn[512];snprintf(dn,sizeof(dn),"%s_%u.ppm",getenv("SG_DUMP_PPM"),f);FILE *o=fopen(dn,"wb");if(o){fprintf(o,"P6\n320 180\n255\n");for(int i=0;i<320*180;i++){unsigned char c[3]={pixels[i],pixels[i]>>8,pixels[i]>>16};fwrite(c,1,3,o);}fclose(o);}}

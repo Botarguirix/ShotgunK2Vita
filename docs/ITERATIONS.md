@@ -1,5 +1,8 @@
 # Entregas / Deliveries
 
+ES: 00.87 (Steam, privada): 29 parches; 50,9 a 52,4 fps medios en consola (repetición grabada).
+EN: 00.87 (Steam, private): 29 patches; 50.9 to 52.4 mean fps on console.
+
 ES: 00.86 (Steam, privada): parches restaurados, lua_jit=1 y profile=0 por defecto, watchdog; 42,0 a 50,8 fps medios en consola (repetición grabada). La 00.85 rindió peor que la base por faltarle los parches.
 EN: 00.86 (Steam, private): patches restored, lua_jit=1/profile=0 defaults, watchdog; 42.0 to 50.8 mean fps on console.
 
