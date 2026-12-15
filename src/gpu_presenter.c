@@ -3,7 +3,7 @@
 #include "perf.h"
 #include <vita2d.h>
 #include <string.h>
-static vita2d_texture *scene,*error_image,*overlay;
+static vita2d_texture *scene,*scene8,*error_image,*overlay;
 static int initialized;
 static SgOverlayFill overlay_fill;
 #define OVERLAY_W 640
@@ -55,11 +55,40 @@ int sg_gpu_present(const uint32_t *pixels,int width,int height,unsigned buttons,
  vita2d_end_drawing();vita2d_swap_buffers();stats->submit_us=sg_now_us()-start;
  return 1;
 }
+/* Draws the scene texture and the optional HD overlay, then queues the flip. */
+static void draw_scene(vita2d_texture *t,int width,int ow,int oh,int has_overlay,uint32_t background,SgGpuStats *stats,uint64_t start){
+ vita2d_start_drawing();vita2d_set_clear_color(background);vita2d_clear_screen();
+ vita2d_draw_texture_scale(t,0,2,960.0f/width,540.0f/scene_height);
+ if(has_overlay)vita2d_draw_texture_part_scale(overlay,0,2,0,0,ow,oh,960.0f/ow,540.0f/oh);
+ vita2d_end_drawing();vita2d_swap_buffers();stats->submit_us=sg_now_us()-start;
+}
+int sg_gpu_present_indexed(const unsigned char *index,const uint32_t *palette,int width,int height,uint32_t background,SgGpuStats *stats){
+ memset(stats,0,sizeof(*stats));
+ if(width!=scene_width||height!=scene_height)return 0;
+ if(!scene8){
+  scene8=vita2d_create_empty_texture_format(width,height,SCE_GXM_TEXTURE_FORMAT_P8_ABGR);
+  if(!scene8||!vita2d_texture_get_palette(scene8)||vita2d_texture_get_stride(scene8)!=width){if(scene8)vita2d_free_texture(scene8);scene8=NULL;return 0;}
+  vita2d_texture_set_filters(scene8,SCE_GXM_TEXTURE_FILTER_POINT,SCE_GXM_TEXTURE_FILTER_POINT);
+ }
+ uint64_t start=sg_now_us();vita2d_wait_rendering_done();stats->wait_us=sg_now_us()-start;
+ start=sg_now_us();
+ memcpy(vita2d_texture_get_datap(scene8),index,(size_t)width*height);
+ memcpy(vita2d_texture_get_palette(scene8),palette,256*sizeof(uint32_t));
+ int ow=0,oh=0,has_overlay=0;
+ if(overlay_fill){
+  if(!overlay){overlay=vita2d_create_empty_texture(OVERLAY_W,OVERLAY_H);if(overlay)vita2d_texture_set_filters(overlay,SCE_GXM_TEXTURE_FILTER_LINEAR,SCE_GXM_TEXTURE_FILTER_LINEAR);}
+  if(overlay&&vita2d_texture_get_stride(overlay)==OVERLAY_W*4)has_overlay=overlay_fill(vita2d_texture_get_datap(overlay),OVERLAY_W,OVERLAY_H,&ow,&oh)&&ow>0&&oh>0;
+ }
+ stats->upload_us=sg_now_us()-start;start=sg_now_us();
+ draw_scene(scene8,width,ow,oh,has_overlay,background,stats,start);
+ return 1;
+}
 void sg_gpu_close(void){
  if(!initialized)return;
  vita2d_wait_rendering_done();sceGxmDisplayQueueFinish();
  if(scene)vita2d_free_texture(scene);
+ if(scene8)vita2d_free_texture(scene8);
  if(error_image)vita2d_free_texture(error_image);
  if(overlay)vita2d_free_texture(overlay);
- scene=error_image=overlay=NULL;vita2d_fini();initialized=0;
+ scene=scene8=error_image=overlay=NULL;vita2d_fini();initialized=0;
 }

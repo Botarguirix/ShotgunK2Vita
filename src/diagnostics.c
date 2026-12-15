@@ -30,6 +30,8 @@ static int axes[4], line;
 static unsigned read_event, write_event;
 static unsigned long bytes_written;
 static int last_sync_rc;
+static FILE *volatile flush_first,*volatile flush_second;
+void sg_diag_set_flush(FILE *first,FILE *second){flush_first=first;flush_second=second;}
 static atomic_int thread_ids[SG_THREAD_COUNT];
 static uint64_t last_device_sync_us,last_thread_snapshot,last_run_clock[SG_THREAD_COUNT];
 void sg_diag_thread(unsigned role,int id){if(role<SG_THREAD_COUNT)atomic_store(&thread_ids[role],id);}
@@ -80,6 +82,7 @@ static void checkpoint(void) {
     }
     leave();
     unsigned stage = atomic_load(&phase);
+    {FILE *f1=flush_first,*f2=flush_second;if(f1)fflush(f1);if(f2)fflush(f2);}
     if (bytes_written < 16*1024*1024) {
         int written = fprintf(trace,"checkpoint_us=%llu frame=%u phase=%s buttons=0x%X sticks=%d/%d/%d/%d lua=%s:%d lua_kb=%u graphics_kb=%u audio_blocks=%u audio_rc=%d workers=%u/%u/%u dropped_events=%u sync_rc=%d\n",
             (unsigned long long)sg_now_us(), atomic_load(&frame), stage < 9 ? names[stage] : "unknown",

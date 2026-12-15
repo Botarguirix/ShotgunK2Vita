@@ -15,5 +15,8 @@ void sg_diag_memory(unsigned lua_kb, unsigned graphics_kb);
 void sg_diag_audio(unsigned blocks, int rc);
 void sg_diag_worker(unsigned worker, unsigned phase);
 void sg_diag_stop(const char *reason);
+/* Streams the writer thread flushes every checkpoint (250 ms) so the render
+ * loop never pays for fflush on the Memory Card. Pass NULL before fclose. */
+void sg_diag_set_flush(FILE *first,FILE *second);
 enum {SG_THREAD_MAIN,SG_THREAD_AUDIO,SG_THREAD_RENDER1,SG_THREAD_RENDER2,SG_THREAD_DIAGNOSTICS,SG_THREAD_COUNT};
 void sg_diag_thread(unsigned role,int id);

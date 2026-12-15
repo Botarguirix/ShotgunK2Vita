@@ -27,8 +27,8 @@ int main(int argc,char **argv){
   unsigned save=remaining<frames?remaining:frames;if(save){fwrite(block,4,save,f);remaining-=save;}
  }
  SgAudioStats stats=sg_audio_stats();
- printf("Audio: starts=%u loops=%u failures=%u fx=%u drops=%u nonzero=%llu/%llu\n",stats.music_starts,stats.music_loops,stats.music_failures,stats.fx_starts,stats.queue_drops,(unsigned long long)nonzero,(unsigned long long)total);
- ok=ok&&stats.music_starts>=2&&stats.music_loops>=1&&!stats.music_failures&&!stats.queue_drops&&stats.fx_starts>=5&&nonzero>0&&!remaining;
+ printf("Audio: starts=%u loops=%u failures=%u fx=%u drops=%u underruns=%u nonzero=%llu/%llu\n",stats.music_starts,stats.music_loops,stats.music_failures,stats.fx_starts,stats.queue_drops,stats.underruns,(unsigned long long)nonzero,(unsigned long long)total);
+ ok=ok&&stats.music_starts>=2&&stats.music_loops>=1&&!stats.music_failures&&!stats.queue_drops&&!stats.underruns&&stats.fx_starts>=5&&nonzero>0&&!remaining;
  /* Mute and clear FX must produce silence without retaining stale blocks. */
  ok=ok&&script(L,"music();sfx(nil,-1);musvol(true);sfxvol(true)");sg_audio_mix(block,2048);
  for(unsigned i=0;i<4096;i++)if(block[i])ok=0;

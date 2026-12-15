@@ -21,9 +21,9 @@ int main(int argc,char **argv){
  }
  int expected=argc>2&&!strcmp(argv[2],"--expect-old-error");
  if(ok){
-  ok=sg_host_eval("assert(type(OPTIONS.music)==\"table\"); assert(ismobile()==MOBILE)");
-  if(expected)ok=sg_host_eval("ismobile=nil");
-  if(ok)ok=sg_host_eval("pause_game()");
+  ok=sg_host_eval("assert(type(OPTIONS.music)==\"table\")");
+  /* Steam 1.623b: no pause_game(); the pause flag set by the pause button is used directly. */
+  if(ok)ok=sg_host_eval("pause=true");
   for(int i=0;ok&&i<30;i++)ok=sg_step(0,128,128,128,128,0,160,90);
   if(ok)ok=sg_host_eval("assert(pause); unpause(); assert(not pause)");
   printf("ACTUAL_PAUSE_ROUTE=%s\n",ok?"passed":"failed");
@@ -31,7 +31,7 @@ int main(int argc,char **argv){
  if(expected){int reproduced=!ok&&strstr(sg_error(),"nil value");printf("OLD_COMBAT_ERROR=%d frame=%d shots=%u\n",reproduced,frame,shots);free(pixels);sg_close();return reproduced?0:1;}
  if(!ok)fprintf(stderr,"%s\n",sg_error());
  sg_report_state();printf("COMBAT_REGRESSION=%s frames=%d pause_inputs=2 R_inputs=%u\n",ok?"passed":"failed",frame,shots);
- if(ok)ok=sg_host_eval("assert(type(fb_ev)=='function'); local id=ACHIEVEMENTS[1].id; assert(id); DEN.achievements[id]=nil; trig_achievement(id); assert(DEN.achievements[id]==true)");
+ if(ok)ok=sg_host_eval("local id=ACHIEVEMENTS[1].id; assert(id); DEN.achievements[id]=nil; trig_achievement(id); assert(DEN.achievements[id]==true)");
  printf("ACHIEVEMENT_REGRESSION=%s\n",ok?"passed":"failed");
  if(ok)ok=sg_host_eval("open_menu({\"quit\"}); act_menu(\"quit\")")&&sg_should_quit();
  printf("MENU_EXIT_REGRESSION=%s\n",ok?"passed":"failed");

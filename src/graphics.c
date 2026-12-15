@@ -344,7 +344,12 @@ static int fpslimit(lua_State *L){if(lua_gettop(L))sg_set_fps_limit(luaL_checkin
 static int fillp(lua_State *L){pattern=luaL_optint(L,1,0);pattern_transparent=lua_toboolean(L,2);return 0;}
 static int sfillp(lua_State *L){if(!lua_gettop(L)){for(int i=0;i<256;i++){sprite_pattern[i]=0;sprite_pair[i]=i|(i<<8);}}else{int c=luaL_checkint(L,1)&255;sprite_pattern[c]=luaL_checkint(L,2);sprite_pair[c]=luaL_checkint(L,3);}return 0;}
 static int clip(lua_State *L){clipx=luaL_optint(L,1,0);clipy=luaL_optint(L,2,0);clipw=luaL_optint(L,3,4096);cliph=luaL_optint(L,4,4096);if(lua_toboolean(L,5)){clipx-=camx;clipy-=camy;}return 0;}
-static int rect(lua_State *L){int x=luaL_checkint(L,1),y=luaL_checkint(L,2),x2=luaL_checkint(L,3),y2=luaL_checkint(L,4),c=luaL_optint(L,5,ink);for(int xx=x;xx<=x2;xx++){dot(xx,y,c);dot(xx,y2,c);}for(int yy=y;yy<=y2;yy++){dot(x,yy,c);dot(x2,yy,c);}return 0;}
+static int rect(lua_State *L){int x=luaL_checkint(L,1),y=luaL_checkint(L,2),x2=luaL_checkint(L,3),y2=luaL_checkint(L,4),c=luaL_optint(L,5,ink);
+ /* The game outlines move squares with palette 3+sq.cl (a 10x10 rect inset 3 in a 16x16 tile) assuming
+  * the original tiles. Mod boards (SGK Extra: navy/lilac) fill a tile with that very index, so the
+  * outline vanished on half the squares. Draw it with the other of 3/4 when it would not show. */
+ if((c==3||c==4)&&x2-x==9&&y2-y==9){Surface *t=&surfaces[dst];int px=x-camx,py=y-camy;if(px>=0&&py>=0&&px<t->w&&py<t->h&&screen_pixel(t,px,py)==c)c=7-c;}
+for(int xx=x;xx<=x2;xx++){dot(xx,y,c);dot(xx,y2,c);}for(int yy=y;yy<=y2;yy++){dot(x,yy,c);dot(x2,yy,c);}return 0;}
 static int pset(lua_State *L){dot(luaL_checkint(L,1),luaL_checkint(L,2),luaL_optint(L,3,ink));return 0;}
 static int pget(lua_State *L){Surface *s=&surfaces[dst];int x=luaL_checkint(L,1)-camx,y=luaL_checkint(L,2)-camy;lua_pushinteger(L,x>=0&&y>=0&&x<s->w&&y<s->h?screen_pixel(s,x,y):0);return 1;}
 static int shadow_batch(lua_State *L){
@@ -515,6 +520,14 @@ void sg_present_rows(uint32_t *p,int width,int height,int first,int last){
  }
 }
 void sg_present(uint32_t *p,int width,int height){sg_present_rows(p,width,height,0,height);}
+const unsigned char *sg_present_indexed(uint32_t palette[256],int width,int height){
+ Surface *s=&surfaces[0];
+ if(!s->p||output_divisor!=1||s->w!=width||s->h!=height||sg_ui_current_notice())return NULL;
+ /* An overlay merged into the scene needs per-pixel CPU work. */
+ if(!overlay_separate)for(int i=0;i<count;i++)if(!strcmp(surfaces[i].key,"hdtext")&&surfaces[i].p)return NULL;
+ for(int i=0;i<256;i++)palette[i]=colors[displaymap[i]];
+ return s->p;
+}
 void sg_graphics_set_overlay_separate(int on){overlay_separate=on;}
 /* hdtext's overlay (2x the scene) as display pixels, its key 255 fully
  * transparent; downsampled into the 320x180 scene its text lost every

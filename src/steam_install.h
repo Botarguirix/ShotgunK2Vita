@@ -11,6 +11,10 @@
 typedef void (*SgInstallProgress)(unsigned percent,void *user);
 int sg_steam_install(const char *root,FILE *log,SgInstallProgress progress,void *user);
 
+/* Unpacks <root>/mods_in/*.zip into <root>/mods/ (paths checked, done zips move
+ * to mods_in/done). Returns the number installed. */
+int sg_steam_install_mod_zips(const char *root,FILE *log);
+
 /* Boot loader art written by tools/make_livearea.py ("SGL1", u16 w/h, 256
  * RGBA palette, zlib'd indices). Returns a malloc'd w*h buffer of display
  * pixels, or NULL when the file is missing or another size. */
