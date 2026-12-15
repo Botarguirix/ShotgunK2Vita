@@ -1,5 +1,8 @@
 # EES: 00.89 (Steam, privada): carpetas de mods sin script.lua/modes/ se apartan a mods_in/rejected/.\nEN: 00.89 (Steam, private): mod folders without script.lua/modes/ move to mods_in/rejected/.\n\nntregas / Deliveries
 
+ES: 00.91 (Steam, pública): contornos de movimiento visibles con mods desde el runtime.
+EN: 00.91 (Steam, public): move outlines visible under mods, fixed in the runtime.
+
 ES: 00.90 (Steam, privada): contornos de movimiento invisibles con mods (mismo color que la baldosa); parche 30.
 EN: 00.90 (Steam, private): move outlines hidden under mods (same colour as the tile); patch 30.
 
