@@ -1,6 +1,6 @@
 # Build 00.85 — Steam (SGKV00002)
 
-Base: `steam/main-0.78` (origin/main, Steam 1.623b). La variante APK 1.5 (SGKV00001) ya no forma parte del proyecto ni de la entrega.
+Base: `steam/main-0.78` (origin/main, Steam 1.623b).
 
 ## Cambios
 - **Audio:** motor con hilo decodificador (stb_vorbis) y cola de bloques; corrige los cortes de música. El usuario confirmó "ya suena sin cortes" en consola durante la iteración previa.

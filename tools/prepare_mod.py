@@ -1,7 +1,6 @@
-"""Prepare a private mod for APK/1.5 or Steam game data (ES/EN).
+"""Prepare a private mod for Steam game data (ES/EN).
 
---game 1.5 selects script1.5.lua when available (legacy default).
---game steam keeps Final Checkmate script.lua unchanged.
+Keeps the mod's script.lua unchanged.
 Existing installs require --replace and are backed up outside mods/.
 """
 import argparse
@@ -51,14 +50,14 @@ def convert_images(target,palette_path):
     return converted
 
 
-def install_mod(mod,data,game='1.5',activate=False,replace=False):
+def install_mod(mod,data,game='steam',activate=False,replace=False):
     mod=Path(mod).resolve();data=Path(data).resolve()
     info=(mod/'info.lua').read_text(encoding='utf-8-sig',errors='strict')
     match=re.search(r'^\s*name\s*=\s*([\'"])(.*?)\1',info,re.M)
     if not match:raise ValueError('info.lua has no literal name field')
     name=validate_name(match.group(2))
-    if game not in {'1.5','steam'}:raise ValueError('Unknown game profile')
-    selected='script1.5.lua' if game=='1.5' and (mod/'script1.5.lua').is_file() else 'script.lua'
+    if game!='steam':raise ValueError('Unknown game profile')
+    selected='script.lua'
     if not (mod/selected).is_file():raise ValueError('Missing script for '+game+': '+selected)
     if not (data/'assets/gfx/gfx.png').is_file():raise ValueError('Prepared game palette missing')
     mods=data/'mods';mods.mkdir(parents=True,exist_ok=True)
@@ -72,9 +71,6 @@ def install_mod(mod,data,game='1.5',activate=False,replace=False):
         if not stage_root.is_relative_to(data):raise ValueError('Unsafe temporary destination')
         stage=stage_root/name
         shutil.copytree(mod,stage,ignore=shutil.ignore_patterns('.git','__pycache__','save','logs'))
-        if selected=='script1.5.lua':
-            if (stage/'script.lua').exists():shutil.copy2(stage/'script.lua',stage/'script_final_checkmate.lua')
-            shutil.copy2(stage/selected,stage/'script.lua')
         converted=convert_images(stage,data/'assets/gfx/gfx.png')
         digest=hashlib.sha256((stage/'script.lua').read_bytes()).hexdigest()
         report={'name':name,'game':game,'selected_script':selected,'installed_script_sha256':digest,'images':converted,'active':activate}
@@ -97,7 +93,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('mod',type=Path)
     p.add_argument('data',type=Path)
-    p.add_argument('--game',choices=['1.5','steam'],default='1.5',help='Script profile / Perfil de scripts')
+    p.add_argument('--game',choices=['steam'],default='steam',help='Script profile / Perfil de scripts')
     p.add_argument('--activate',action='store_true')
     p.add_argument('--replace',action='store_true',help='Back up and replace an installed mod / Respaldar y reemplazar')
     a=p.parse_args()

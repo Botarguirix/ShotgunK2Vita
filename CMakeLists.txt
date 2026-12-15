@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-set(SG_BUILD_VERSION "00.91")
+set(SG_BUILD_VERSION "01.00")
 set(SG_BUILD_NAME "ShotgunKing2Vita")
 option(SG_LUAJIT_EXPERIMENTAL "Mark the experimental LuaJIT compatibility branch" OFF)
 option(SG_HOST_PROBE "Build a desktop Lua bootstrap probe" OFF)
@@ -207,18 +207,13 @@ if(SG_STEAM_SGR_EXPERIMENTAL)
   configure_file(config/performance_steam.cfg "${CMAKE_CURRENT_BINARY_DIR}/performance.cfg" COPYONLY)
   list(APPEND VITA_LIVEAREA_FILES FILE "${CMAKE_CURRENT_BINARY_DIR}/performance.cfg" "performance.cfg")
 endif()
-# The Steam data build installs as a separate app with its own data folder, so
-# it never touches the 1.5 installation, saves or mods.
+# The Steam data build installs as its own app with its own data folder.
+set(SG_TITLE_ID SGKV00002)
+set(SG_VPK_NAME ShotgunKing2Vita-steam.vpk)
+# Short title for the LiveArea bubble; the project name stays ShotgunKing2Vita.
+set(SG_APP_NAME "ShotgunK2Vita")
 if(SG_STEAM_SGR_EXPERIMENTAL)
-  set(SG_TITLE_ID SGKV00002)
-  set(SG_VPK_NAME ShotgunKing2Vita-steam.vpk)
-  # Short title for the LiveArea bubble; the project name stays ShotgunKing2Vita.
-  set(SG_APP_NAME "ShotgunK2Vita")
   target_compile_definitions(ShotgunKing2Vita PRIVATE SG_DATA_ROOT="ux0:data/shotgunk2vita_steam" SG_REPLAY_DIR="ux0:data/shotgunk2vita_steam/replay")
-else()
-  set(SG_TITLE_ID SGKV00001)
-  set(SG_VPK_NAME ShotgunKing2Vita-performance.vpk)
-  set(SG_APP_NAME "${SG_BUILD_NAME} - ${SG_BUILD_VERSION}")
 endif()
   vita_create_vpk(${SG_VPK_NAME} ${SG_TITLE_ID} ShotgunKing2Vita.self
   VERSION "${SG_BUILD_VERSION}" NAME "${SG_APP_NAME}" ${VITA_LIVEAREA_FILES})

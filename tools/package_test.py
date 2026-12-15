@@ -15,14 +15,12 @@ root=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--vpk-only',action='store_true',required=True)
 p.add_argument('--steam-build',type=Path,default=None)
-p.add_argument('--legacy-build',type=Path,default=None,help='Retired APK 1.5 variant; omit')
 p.add_argument('--private-patches',action='store_true',help='Allow the owner-only embedded code patches; the delivery must never be published')
 p.add_argument('--output',type=Path,help='New, nonexistent delivery directory')
 a=p.parse_args()
 version=re.search(r'set\(SG_BUILD_VERSION "([^"]+)"\)',(root/'CMakeLists.txt').read_text()).group(1)
 steam_build=a.steam_build or root/'build-iterations'/version
 items=[('steam',steam_build,'ShotgunKing2Vita-steam.vpk','SGKV00002')]
-if a.legacy_build:items.append(('1.5',a.legacy_build,'ShotgunKing2Vita-performance.vpk','SGKV00001'))
 checks={}
 for variant,build,name,title in items:
     record=validate(build/name,require_art=True)

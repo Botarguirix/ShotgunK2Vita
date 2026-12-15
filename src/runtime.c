@@ -100,7 +100,7 @@ static void logline(const char *text) { if(output){fprintf(output,"%s\n",text);f
 static char save_redirect[512];
 void sg_set_save_redirect(const char *dir){snprintf(save_redirect,sizeof(save_redirect),"%s",dir?dir:"");}
 static void resolve(const char *name,char *path,size_t cap) {
-    /* APK scripts refer to the shared library directory two levels above. */
+    /* Game scripts refer to the shared library directory two levels above. */
     while(!strncmp(name,"../",3)) name+=3;
     if(name[0]=='/' || strchr(name,':') || strstr(name,"..")) {path[0]=0;return;}
     if(save_redirect[0]&&(!strncmp(name,"save/",5)||!strcmp(name,"save"))){snprintf(path,cap,"%s%s",save_redirect,name+4);return;}
@@ -108,7 +108,7 @@ static void resolve(const char *name,char *path,size_t cap) {
 }
 #ifdef SG_STEAM_SGR_EXPERIMENTAL
 #include <code_patches.h>
-/* The performance changes made to the 1.5 code.lua (native BFS, cached
+/* The performance changes made to code.lua (native BFS, cached
  * parse_effect, native counters/physics/depth lists), applied in memory as
  * ordered anchored replacements; the owner's game file stays untouched.
  * Keeps 128 spare bytes for the guards inserted below. */
@@ -288,7 +288,7 @@ static int async_file(lua_State *L){if(lua_toboolean(L,3))return luaL_error(L,"E
 static int encoded_file(lua_State *L){char path[2048];resolve(luaL_checkstring(L,1),path,sizeof(path));FILE *f=fopen(path,"rb");if(f){fclose(f);return luaL_error(L,"Legacy encoded save import is not supported");}lua_pushnil(L);return 1;}
 static int mapvalue(lua_State *L){double v=luaL_checknumber(L,1),a=luaL_checknumber(L,2),b=luaL_checknumber(L,3),c=luaL_checknumber(L,4),d=luaL_checknumber(L,5);lua_pushnumber(L,b==a?c:c+(v-a)*(d-c)/(b-a));return 1;}
 static int syslang(lua_State *L){lua_pushstring(L,"en");lua_pushstring(L,"US");return 2;}
-/* This APK's option sliders pass an OPTIONS descriptor, rather than bank
+/* The game's option sliders pass an OPTIONS descriptor, rather than bank
  * coordinates. Bridge those descriptors to its current SET save structure.
  * Numeric legacy banks remain unsupported instead of fabricating their data. */
 static int option_access(lua_State *L,int write){
@@ -303,7 +303,7 @@ static int option_access(lua_State *L,int write){
 static int option_get(lua_State *L){return option_access(L,0);}
 static int option_set(lua_State *L){luaL_checkany(L,4);return option_access(L,1);}
 static void index_options(lua_State *L){
- /* The APK's options array is also addressed by id in the desktop pause UI.
+ /* The game's options array is also addressed by id in the desktop pause UI.
   * Preserve array order and descriptor aliases; convert numeric id aliases
   * to the same descriptors expected by our SET bridge. */
  lua_getglobal(L,"OPTIONS");

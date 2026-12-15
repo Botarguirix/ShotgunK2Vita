@@ -1,6 +1,6 @@
 # Informe de roadmap — iteración 00.85
 
-**Base:** Steam 1.623b (SGKV00002), rama `steam/main-0.78`. APK 1.5 retirada.
+**Base:** Steam 1.623b (SGKV00002), rama `steam/main-0.78`.
 
 **Hecho:** audio con hilo decodificador, presentación indexada P8, `fflush` fuera del hilo principal, watchdog nativo, regresión de PC con datos Steam.
 

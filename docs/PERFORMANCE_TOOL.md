@@ -1,5 +1,5 @@
-> ES: Para Steam usa los CSV de ux0:data/shotgunk2vita_steam/ o su carpeta logs/; la app 1.5 usa shotgunk2vita/. Los tiempos PC no son FPS de Vita.
-> EN: For Steam, use CSVs from ux0:data/shotgunk2vita_steam/ or its logs/ folder; the 1.5 app uses shotgunk2vita/. PC timings are not Vita FPS.
+> ES: Para Steam usa los CSV de ux0:data/shotgunk2vita_steam/ o su carpeta logs/; Los tiempos PC no son FPS de Vita.
+> EN: For Steam, use CSVs from ux0:data/shotgunk2vita_steam/ or its logs/ folder; PC timings are not Vita FPS.
 
 # Herramienta de rendimiento / Performance tool
 

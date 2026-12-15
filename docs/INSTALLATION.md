@@ -4,7 +4,7 @@
 
 Steam: instala ShotgunKing2Vita-steam.vpk (SGKV00002) y copia únicamente tu data.sgr de The Final Checkmate 1.623b a ux0:data/shotgunk2vita_steam/. La app prepara los datos al primer arranque. Deja espacio libre para el archivo y su extracción. No apagues durante la preparación; si falla, conserva el original y los diagnósticos para revisar la causa.
 
-1.5: instala ShotgunKing2Vita-performance.vpk (SGKV00001), prepara tu APK compatible con tools/prepare_data.py y copia el contenido preparado a ux0:data/shotgunk2vita/. data.sgr no sirve para esta app. Nunca mezcles ambas carpetas.
+data.sgr no sirve para esta app. Nunca mezcles ambas carpetas.
 
 Mods Steam: copia el .zip a ux0:data/shotgunk2vita_steam/mods_in/ y abre el juego; se instala solo (mods_in/done/). Debe llevar script.lua o modes/ (si no, se aparta a mods_in/rejected/).
 
@@ -16,7 +16,7 @@ Prueba en consola: primer arranque desde SGR, menú, Throne, mover/confirmar, ap
 
 Steam: install ShotgunKing2Vita-steam.vpk (SGKV00002) and copy only your The Final Checkmate 1.623b data.sgr into ux0:data/shotgunk2vita_steam/. First boot prepares resources. Keep enough space for the archive and extracted files. Do not interrupt preparation; retain the original and diagnostics if it fails.
 
-1.5: install ShotgunKing2Vita-performance.vpk (SGKV00001), prepare a compatible user-owned APK with tools/prepare_data.py and copy the prepared contents into ux0:data/shotgunk2vita/. This app does not use data.sgr. Never mix folders.
+This app does not use data.sgr. Never mix folders.
 
 Steam mods: copy the .zip into ux0:data/shotgunk2vita_steam/mods_in/ and start the game; it installs itself (mods_in/done/). It needs script.lua or modes/ (otherwise it is moved to mods_in/rejected/).
 

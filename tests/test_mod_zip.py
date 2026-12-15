@@ -41,4 +41,5 @@ def main(probe):
         assert "kept" in out and open(os.path.join(m, "12345", "script.lua")).read() == "mine", out
     print("PASS mod zip")
 
-main(sys.argv[1])
+if __name__=="__main__":
+    main(sys.argv[1])

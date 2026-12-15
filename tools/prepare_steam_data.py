@@ -1,6 +1,6 @@
 """Prepare private Steam SGR assets for the experimental C/Lua runtime.
 
-Prepara datos privados desde data.sgr, sin APK ni acceso a los saves existentes.
+Prepara datos privados desde data.sgr, sin acceso a los saves existentes.
 Requires Pillow and FFmpeg; extraction itself uses Python's standard library.
 """
 import argparse

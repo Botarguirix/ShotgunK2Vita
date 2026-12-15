@@ -1,6 +1,6 @@
 # Build 00.86 — Steam (SGKV00002), entrega privada
 
-Base: `steam/main-0.78` (Steam 1.623b). APK 1.5 retirada del proyecto.
+Base: `steam/main-0.78` (Steam 1.623b).
 
 ## Causa del retroceso de la 00.85
 La 00.85 se empaquetó sin medir en consola y **rindió peor que la línea base** (37,7 fps medios frente a 42,0 en la misma repetición). El registro de la base mostraba `vita_code_patches=28/28` y el de la 00.85 `0/0`: el paquete público lleva cero parches y perdía las optimizaciones de `code.lua` (BFS nativo, contadores y física en C, caché de `parse_effect`, listas de profundidad). Se descartaron como causa el hilo de audio (música silenciada: igual), el volcado del CSV en otro hilo y la presentación indexada.

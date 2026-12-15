@@ -59,7 +59,7 @@ def draw(lang):
     d.text((60,1045),'*20 fotogramas: ~0.33 s a 60 FPS; depende de la tasa real.' if es else '*20 frames: ~0.33 s at 60 FPS; actual duration depends on frame rate.',font=font(22),fill=MUTED)
     d.text((60,1080),'Sin gesto de clic derecho. Tras un arrastre, levanta todos los dedos.' if es else 'No right-click gesture. Lift all fingers after a drag.',font=font(22),fill=MUTED)
     box(60,1140,730,150,'Panel trasero: L1 / R1' if es else 'Rear touch: L1 / R1','Zona superior izq.: página anterior (L1).\nZona superior der.: página siguiente (R1).' if es else 'Upper left zone: previous page (L1).\nUpper right zone: next page (R1).')
-    box(825,1140,715,150,'Configuración' if es else 'Configuration','front_touch=1 activa el ratón táctil.\nApp 1.5: desactivado por defecto.' if es else 'front_touch=1 enables touch mouse.\nApp 1.5: disabled by default.')
+    box(825,1140,715,150,'Configuración' if es else 'Configuration','front_touch=1 activa el ratón táctil.' if es else 'front_touch=1 enables touch mouse.')
     d.text((60,1335),'L/R físicos = L2/R2. El panel trasero no sustituye el disparo R2.' if es else 'Physical L/R = L2/R2. Rear touch does not replace the R2 shooting button.',font=font(24),fill=ACCENT)
     OUT.mkdir(parents=True,exist_ok=True);im.save(OUT/f'controls_{lang}.png')
 
