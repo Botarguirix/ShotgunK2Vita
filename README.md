@@ -1,4 +1,4 @@
-# ShotgunKing2Vita — 1.0
+# ShotgunKing2Vita — 1.0.1
 
 > **Aviso legal:** proyecto no oficial, sin relación con los autores del juego. No incluye ni distribuye archivos del juego. Requiere una copia **legal y propia** de Steam «The Final Checkmate» **1.623b**. No se da soporte a copias piratas ni a otras versiones.
 >
@@ -10,9 +10,15 @@
 
 ### Versión
 
-**1.0** (build **01.01**, app `SGKV00002`, título de LiveArea **ShotgunK2Vita**). Runtime homebrew en C que ejecuta Lua/LuaJIT con una implementación parcial de SUGAR para PS Vita. No ejecuta el EXE de Windows. Los datos del usuario viven en `ux0:data/shotgunk2vita_steam/`. El VPK no incluye recursos comerciales.
+**1.0.1** (build **01.01**, app `SGKV00002`, título de LiveArea **ShotgunK2Vita**). Runtime homebrew en C que ejecuta Lua/LuaJIT con una implementación parcial de SUGAR para PS Vita. No ejecuta el EXE de Windows. Los datos del usuario viven en `ux0:data/shotgunk2vita_steam/`. El VPK no incluye recursos comerciales.
 
 **Soporta MODS:** los mods de Workshop de The Final Checkmate funcionan sin modificarlos (probados: SGK Extra, Better Codex, Glacies' Extra Features, Royal Card Lab, Glacies' Collection y Glac Terminal).
+
+### Novedades de la 1.0.1
+
+- Menos coste fijo por fotograma: el registro `runtime.log` ya no se escribe de forma síncrona en el hilo principal y la capa HD de texto usa una textura indexada en la GPU con detección de filas cambiadas.
+- Medido en la Vita (repetición grabada de 12 719 fotogramas, 500 MHz): la compilación privada con optimizaciones Lua pasa de 52,9 a 57,8 FPS medios. El **VPK público** (sin parches del script del juego) midió **47,9 FPS medios** en la misma prueba; no llega a 60 FPS. Una sola pasada por variante (±1 FPS).
+- Nuevas opciones de `performance.cfg` (por defecto activas): `indexed_present=1`, `overlay_p8=1`. Si el texto HD falla, pon `overlay_p8=0`.
 
 ### Instalación
 
@@ -36,17 +42,23 @@ L/R físicos envían L2/R2; R dispara. El panel trasero usa L1/R1 para páginas.
 
 ### Estado
 
-Hay instalador SGR, audio Vorbis, gráficos, fuentes, controles, touch, mods y guardado. La cobertura de SUGAR es parcial: servicios online, saves cifrados de Steam, teclado y clic derecho no están soportados. Quedan sin comprobar apuntar/disparar con todos los mods a la vez y sesiones muy largas. Los resultados de PC no demuestran estabilidad ni FPS en consola. Las optimizaciones Lua privadas no forman parte del VPK público (unos 5 fps menos); su generación opcional está en [BUILDING](docs/BUILDING.md).
+Hay instalador SGR, audio Vorbis, gráficos, fuentes, controles, touch, mods y guardado. La cobertura de SUGAR es parcial: servicios online, saves cifrados de Steam, teclado y clic derecho no están soportados. Quedan sin comprobar apuntar/disparar con todos los mods a la vez y sesiones muy largas. Los resultados de PC no demuestran estabilidad ni FPS en consola. Las optimizaciones Lua privadas no forman parte del VPK público (unos 10 FPS menos en la prueba de la 1.0.1); su generación opcional está en [BUILDING](docs/BUILDING.md).
 
-[Compilación](docs/BUILDING.md) · [Instalación](docs/INSTALLATION.md) · [Estado](docs/STATUS_ITERATION100.md) · [Roadmap](docs/ROADMAP.md) · [Diagnóstico](docs/CRASH_LOGS.md) · [Herramientas y dependencias](third_party/README.md)
+[Compilación](docs/BUILDING.md) · [Instalación](docs/INSTALLATION.md) · [Estado](docs/STATUS_ITERATION101.md) · [Roadmap](docs/ROADMAP.md) · [Diagnóstico](docs/CRASH_LOGS.md) · [Herramientas y dependencias](third_party/README.md)
 
 ## English
 
 ### Version
 
-**1.0** (build **01.01**, app `SGKV00002`, LiveArea title **ShotgunK2Vita**). A homebrew C runtime for PS Vita that runs Lua/LuaJIT with a partial SUGAR implementation. It does not run the Windows EXE. User data lives in `ux0:data/shotgunk2vita_steam/`. The VPK ships no commercial assets.
+**1.0.1** (build **01.01**, app `SGKV00002`, LiveArea title **ShotgunK2Vita**). A homebrew C runtime for PS Vita that runs Lua/LuaJIT with a partial SUGAR implementation. It does not run the Windows EXE. User data lives in `ux0:data/shotgunk2vita_steam/`. The VPK ships no commercial assets.
 
 **Supports MODS:** Workshop mods for The Final Checkmate run unmodified (tested: SGK Extra, Better Codex, Glacies' Extra Features, Royal Card Lab, Glacies' Collection and Glac Terminal).
+
+### What's new in 1.0.1
+
+- Lower fixed per-frame cost: `runtime.log` is no longer written synchronously on the main thread, and the HD text layer uses a GPU indexed texture with changed-row detection.
+- Measured on a Vita (recorded replay of 12,719 frames, 500 MHz): the private build with Lua optimizations goes from 52.9 to 57.8 mean FPS. The **public VPK** (no game-script patches) measured **47.9 mean FPS** in the same test; it does not reach 60 FPS. One pass per variant (±1 FPS).
+- New `performance.cfg` options (on by default): `indexed_present=1`, `overlay_p8=1`. If HD text misbehaves, set `overlay_p8=0`.
 
 ### Installation
 
@@ -70,6 +82,6 @@ Physical L/R send L2/R2; R shoots. Rear touch sends L1/R1 for pages. Move one fi
 
 ### Status
 
-Includes SGR installation, Vorbis audio, graphics/fonts, controls, touch, mods and saving. SUGAR coverage is partial: online services, Steam encrypted saves, keyboard input and right-click are unsupported. Aiming/shooting with every mod enabled at once and very long sessions are untested. PC results do not establish console stability or FPS. Private Lua optimizations are excluded from the public VPK (about 5 fps lower); optional local generation is described in [BUILDING](docs/BUILDING.md).
+Includes SGR installation, Vorbis audio, graphics/fonts, controls, touch, mods and saving. SUGAR coverage is partial: online services, Steam encrypted saves, keyboard input and right-click are unsupported. Aiming/shooting with every mod enabled at once and very long sessions are untested. PC results do not establish console stability or FPS. Private Lua optimizations are excluded from the public VPK (about 10 FPS lower in the 1.0.1 test); optional local generation is described in [BUILDING](docs/BUILDING.md).
 
-[Building](docs/BUILDING.md) · [Installation](docs/INSTALLATION.md) · [Status](docs/STATUS_ITERATION100.md) · [Roadmap](docs/ROADMAP.md) · [Diagnostics](docs/CRASH_LOGS.md) · [Tools and dependencies](third_party/README.md)
+[Building](docs/BUILDING.md) · [Installation](docs/INSTALLATION.md) · [Status](docs/STATUS_ITERATION101.md) · [Roadmap](docs/ROADMAP.md) · [Diagnostics](docs/CRASH_LOGS.md) · [Tools and dependencies](third_party/README.md)

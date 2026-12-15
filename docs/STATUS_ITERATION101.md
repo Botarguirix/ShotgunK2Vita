@@ -27,6 +27,9 @@ Pantalla final idéntica a la de la base (mismo estado de partida, texto HD corr
 - PC (MinGW UCRT64, sin sanitizers): `check_iteration_mingw.sh` PASS; el sondeo `present` compara el overlay P8 con el RGBA píxel a píxel (incl. cambio posterior de contenido). Repetición con 29 parches = mismo hash. No se ejecutó Linux/ASan/UBSan.
 - Consola (Vita .63): medición descrita arriba; instalación sobre SGKV00002 conservando datos, saves y mods. El `performance.cfg` de la consola se restauró al por defecto y se retiraron los VPK temporales.
 
+## VPK público (sin parches Lua), misma repetición
+47,9 fps medios (71 % → 3 % de ventanas a ≥59 fps), `vita_code_patches=0/0`, audio `late_blocks=0`. Es el binario del release v1.0.1.
+
 ## Aviso
 Contiene fragmentos del script del juego: **entrega privada, no publicar**. Los cambios nativos (1–4) no dependen de los parches y pueden ir en el VPK público.
 
