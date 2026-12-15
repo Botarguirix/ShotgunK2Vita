@@ -1,5 +1,8 @@
 # Entregas / Deliveries
 
+ES: 00.85 (Steam SGKV00002): audio con hilo decodificador, presentación indexada P8, watchdog; sin medición de hardware todavía. Ver docs/STATUS_ITERATION85.md.
+EN: 00.85 (Steam SGKV00002): decoder-thread audio, indexed P8 present, watchdog; hardware measurement pending.
+
 ES: 0.78 alpha conserva build 00.78 por petición del usuario. Es una nueva preparación de publicación y no identifica el antiguo VPK 00.78 ni la entrega privada 00.79. Se conservan ambas sin sobrescribir. Cada paquete alpha usa artifacts/prereleases/v0.78-alpha/run-<id>/ con snapshot, ELF/map, validación y hashes. Los símbolos solo corresponden a su VPK y su hash. Hardware pendiente.
 
 EN: 0.78 alpha keeps build 00.78 at the user's request. It is a new publication candidate, distinct from the old 00.78 VPK and private 00.79 delivery. Both are preserved. Alpha packages use unique artifacts/prereleases/v0.78-alpha/run-<id>/ directories with source snapshots, ELF/maps, validation and hashes. Symbols identify only their exact VPK/hash. Hardware pending.

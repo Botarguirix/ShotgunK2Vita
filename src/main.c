@@ -90,7 +90,7 @@ static unsigned input(unsigned v){unsigned out=0;
  if(v&SCE_CTRL_START)out|=SG_START;
  if(v&SCE_CTRL_SELECT)out|=SG_SELECT;
  return out;}
-typedef struct {int cpu,workers,copy_mode,profile,renderer,divisor,fps_limit,lua_jit,replay,front_touch;} Config;
+typedef struct {int cpu,workers,copy_mode,profile,renderer,divisor,fps_limit,lua_jit,replay,front_touch,indexed;} Config;
 /* Experimental front touch as the game's mouse: one finger only moves the
  * cursor; holding it still for TOUCH_HOLD frames presses the left button so
  * the finger then drags. A second finger is a left click (held while both
@@ -118,9 +118,9 @@ static Config settings(void){
   * silently disable measurements or revert the requested 500 MHz profile. */
 #ifdef SG_STEAM_SGR_EXPERIMENTAL
  /* data.sgr installs ship no performance.cfg: default to full resolution. */
- Config c={500,3,2,1,1,1,60,0,0,1};
+ Config c={500,3,2,1,1,1,60,0,0,1,1};
 #else
- Config c={500,3,2,1,1,2,60,0,0,0};
+ Config c={500,3,2,1,1,2,60,0,0,0,1};
 #endif
  FILE *f=fopen(SG_DATA_ROOT "/performance.cfg","r");
 #ifdef SG_STEAM_SGR_EXPERIMENTAL
@@ -137,12 +137,31 @@ static Config settings(void){
   if(!strcmp(key,"fps_limit")&&(value==30||value==60))c.fps_limit=value;
   if(!strcmp(key,"lua_jit"))c.lua_jit=value!=0;
   if(!strcmp(key,"front_touch"))c.front_touch=value!=0;
+  if(!strcmp(key,"indexed_present"))c.indexed=value!=0;
   if(!strcmp(key,"profile_funcs"))sg_set_profile_funcs(value);
   if(!strcmp(key,"profile_lines"))sg_set_profile_lines(value);
   /* input_replay wins over input_record when both are set. */
   if(!strcmp(key,"input_record")&&value&&c.replay!=2)c.replay=1;
   if(!strcmp(key,"input_replay")&&value)c.replay=2;
  }fclose(f);}sg_set_jit_mode(c.lua_jit);return c;
+}
+/* Hang guard. With lua_jit=1 the instruction-count hook is gone, so a mod stuck
+ * in an endless Lua loop would freeze the console until a hard reset. The main
+ * loop bumps a heartbeat every frame; if it stops for WATCHDOG_SECONDS the
+ * process leaves to the LiveArea (saves are written at game events, not here). */
+#define WATCHDOG_SECONDS 30
+static volatile unsigned heartbeat;static volatile int watchdog_quit;static FILE *watchdog_log;
+static int watchdog_entry(SceSize size,void *arg){
+ (void)size;(void)arg;unsigned last=heartbeat;int idle=0;
+ while(!watchdog_quit){
+  sceKernelDelayThread(1000000);
+  if(heartbeat!=last){last=heartbeat;idle=0;continue;}
+  if(++idle>=WATCHDOG_SECONDS){
+   if(watchdog_log){fprintf(watchdog_log,"watchdog_hang seconds=%d heartbeat=%u action=exit\n",idle,heartbeat);fflush(watchdog_log);}
+   sceKernelExitProcess(0);
+  }
+ }
+ return 0;
 }
 static const char *run_gpu(Config config,FILE *log){
  int scene_width=320/config.divisor,scene_height=180/config.divisor;
@@ -180,10 +199,16 @@ static const char *run_gpu(Config config,FILE *log){
  if(log){fprintf(log,"bootstrap_result=%d error=%s\n",running,running?"none":sg_error());fflush(log);}
  int workers=sg_render_pool_start(config.workers,log);
  const char *exit_reason=NULL;TouchMouse touch_state={0,0,160,90};
- if(log){fprintf(log,"front_touch=%d\n",config.front_touch);fflush(log);}
+ if(log){fprintf(log,"front_touch=%d indexed_present=%d\n",config.front_touch,config.indexed);fflush(log);}
+ int indexed_ok=1;
+ sg_diag_set_flush(csv,log);
+ watchdog_log=log;watchdog_quit=0;heartbeat=0;
+ SceUID watchdog=sceKernelCreateThread("SG watchdog",watchdog_entry,0x10000200,0x4000,0,0,NULL);
+ if(watchdog>=0&&sceKernelStartThread(watchdog,0,NULL)<0){sceKernelDeleteThread(watchdog);watchdog=-1;}
+ if(log)fprintf(log,"watchdog=%d seconds=%d\n",watchdog>=0,WATCHDOG_SECONDS);
  uint64_t flush_time=sg_now_us(),window_time=flush_time,elapsed=0;uint64_t last_end=flush_time;unsigned window_frames=0;char metrics[100]="FPS MEASURING";
  while(1){
-  uint64_t frame_start=sg_now_us();
+  uint64_t frame_start=sg_now_us();heartbeat++;
   sg_diag_phase(SG_DIAG_INPUT);
   SceCtrlData pad={0};SceTouchData touch={0},back_touch={0};sceCtrlPeekBufferPositive(0,&pad,1);sceTouchPeek(SCE_TOUCH_PORT_FRONT,&touch,1);sceTouchPeek(SCE_TOUCH_PORT_BACK,&back_touch,1);
   if(!running&&(pad.buttons&SCE_CTRL_START)){exit_reason="error_exit_start";break;}
@@ -197,21 +222,28 @@ static const char *run_gpu(Config config,FILE *log){
   if(running)running=sg_step(buttons,pad.lx,pad.ly,pad.rx,pad.ry,mouse_buttons,touch_state.x,touch_state.y);
   if(sg_should_quit()){exit_reason=sg_restart_requested()?"menu_restart":"menu_exit";break;}
   sg_diag_phase(SG_DIAG_PRESENT);
-  uint64_t present_start=sg_now_us();if(running)sg_render_pool_present(pixels,scene_width,scene_height);uint64_t present_end=sg_now_us();SgRenderStats render=sg_render_pool_stats();
+  /* Indexed scene: the GPU applies the palette, so no CPU conversion or 4x upload. */
+  uint32_t palette[256];const unsigned char *indexed=(running&&config.indexed&&indexed_ok)?sg_present_indexed(palette,scene_width,scene_height):NULL;
+  uint64_t present_start=sg_now_us();if(running&&!indexed)sg_render_pool_present(pixels,scene_width,scene_height);uint64_t present_end=sg_now_us();SgRenderStats render=sg_render_pool_stats();
   if(!running){sg_diag_phase(SG_DIAG_ERROR);for(int i=0;i<WIDTH*HEIGHT;i++)error_pixels[i]=0xff201018;text(error_pixels,"SHOTGUNK VITA STOPPED\nLOGS IN DATA SHOTGUNK2VITA LOGS\nSTART TO EXIT",28);text(error_pixels,sg_error(),110);}
   sg_diag_phase(SG_DIAG_DISPLAY);
   if(replay.mode==2&&log&&frames%600==0)fprintf(log,"replay_check frame=%u entities=%llu lua_kb=%u\n",frames,(unsigned long long)sg_perf.entities,sg_lua_memory_kb());
-  int display_ok=sg_gpu_present(running?pixels:error_pixels,running?scene_width:WIDTH,running?scene_height:HEIGHT,buttons,running,running?sg_present_background():0xff201018,&gpu);
+  int display_ok;
+  if(indexed){display_ok=sg_gpu_present_indexed(indexed,palette,scene_width,scene_height,sg_present_background(),&gpu);
+   if(!display_ok){indexed_ok=0;if(log)fprintf(log,"indexed_present_failed fallback=rgba\n");display_ok=1;sg_render_pool_present(pixels,scene_width,scene_height);display_ok=sg_gpu_present(pixels,scene_width,scene_height,buttons,running,sg_present_background(),&gpu);}}
+  else display_ok=sg_gpu_present(running?pixels:error_pixels,running?scene_width:WIDTH,running?scene_height:HEIGHT,buttons,running,running?sg_present_background():0xff201018,&gpu);
   uint64_t end=sg_now_us();uint64_t copy_us=gpu.upload_us;
   if(!display_ok){if(log)fprintf(log,"gpu_display_failed\n");exit_reason="gpu_display_error";break;}
   sg_diag_phase(running?SG_DIAG_IDLE:SG_DIAG_ERROR);
   uint64_t frame_duration=end-last_end;last_end=end;elapsed+=frame_duration;window_frames++;
   if(end-window_time>=500000){snprintf(metrics,sizeof(metrics),"FPS %u U %u D %u P %u CPU %d W %d",elapsed?(unsigned)(window_frames*1000000ULL/elapsed):0,(unsigned)(sg_perf.update_us/1000),(unsigned)(sg_perf.draw_us/1000),(unsigned)((present_end-present_start)/1000),scePowerGetArmClockFrequency(),workers);window_time=end;window_frames=0;elapsed=0;}
   if(csv)fprintf(csv,"%u,%.3f,%.3f,%.3f,%.3f,%.3f,%llu,%llu,%.3f,%llu,%d,%d,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%llu,%llu,%llu,1,%.3f,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu",frames,sg_perf.update_us/1000.0,sg_perf.draw_us/1000.0,(present_end-present_start)/1000.0,gpu.wait_us/1000.0,frame_duration/1000.0,(unsigned long long)sg_perf.glyph_hits,(unsigned long long)sg_perf.glyph_misses,sg_perf.font_build_us/1000.0,(unsigned long long)sg_perf.blit_pixels,workers,scePowerGetArmClockFrequency(),render.worker_us[0]/1000.0,render.worker_us[1]/1000.0,render.worker_us[2]/1000.0,copy_us/1000.0,running,0,0,(unsigned long long)sg_perf.input_calls,(unsigned long long)sg_perf.input_evaluations,(unsigned long long)sg_perf.input_parses,gpu.submit_us/1000.0, (unsigned long long)sg_perf.entities,(unsigned long long)sg_perf.entity_updates,(unsigned long long)sg_perf.entity_draws,(unsigned long long)sg_perf.palette_resets,(unsigned long long)sg_perf.palette_suppressed,(unsigned long long)sg_perf.sprite_calls,(unsigned long long)sg_perf.shadow_calls,(unsigned long long)sg_perf.shadow_pixels,(unsigned long long)sg_perf.shadow_fallbacks);if(csv)sg_perf_extra_row(csv,config.divisor==2?160:320,config.divisor==2?90:180);
-  if(end-flush_time>=250000){if(running)sg_report_movement();if(csv)fflush(csv);sg_diag_memory(sg_lua_memory_kb(),sg_graphics_memory_kb());if(log){fprintf(log,"native_frames=%u running=%d renderer=gpu render_workers=%d upload_us=%llu submit_us=%llu wait_us=%llu lua_kb=%u surface_kb=%u %s\n",frames,running,workers,(unsigned long long)gpu.upload_us,(unsigned long long)gpu.submit_us,(unsigned long long)gpu.wait_us,sg_lua_memory_kb(),sg_graphics_memory_kb(),metrics);fflush(log);}flush_time=end;}
+  if(end-flush_time>=250000){if(running)sg_report_movement();sg_diag_memory(sg_lua_memory_kb(),sg_graphics_memory_kb());if(log){fprintf(log,"native_frames=%u running=%d renderer=gpu render_workers=%d upload_us=%llu submit_us=%llu wait_us=%llu lua_kb=%u surface_kb=%u %s\n",frames,running,workers,(unsigned long long)gpu.upload_us,(unsigned long long)gpu.submit_us,(unsigned long long)gpu.wait_us,sg_lua_memory_kb(),sg_graphics_memory_kb(),metrics);}flush_time=end;}
   uint64_t frame_budget=1000000ULL/(unsigned)sg_get_fps_limit();uint64_t frame_spent=sg_now_us()-frame_start;if(frame_spent<frame_budget)sceKernelDelayThread((unsigned)(frame_budget-frame_spent));
   frames++;
  }
+ sg_diag_set_flush(NULL,NULL);if(csv)fflush(csv);if(log)fflush(log);
+ watchdog_quit=1;watchdog_log=NULL;if(watchdog>=0){sceKernelWaitThreadEnd(watchdog,NULL,NULL);sceKernelDeleteThread(watchdog);}
  sg_diag_phase(SG_DIAG_EXIT);sg_diag_event("shutdown",exit_reason?exit_reason:"clean");
  if(log)fprintf(log,"exit_reason=%s\n",exit_reason?exit_reason:running?"clean":"lua_error");
  sg_replay_stop(&replay,log);sg_set_save_redirect(NULL);

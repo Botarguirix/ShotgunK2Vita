@@ -4,6 +4,9 @@
 typedef struct {uint64_t upload_us,submit_us,wait_us;} SgGpuStats;
 int sg_gpu_init(FILE *log,int divisor);
 int sg_gpu_present(const uint32_t *pixels,int width,int height,unsigned buttons,int controls,uint32_t background,SgGpuStats *stats);
+/* Same as sg_gpu_present, for an 8-bit scene: the GPU applies the palette
+ * (a quarter of the upload, no CPU colour conversion). */
+int sg_gpu_present_indexed(const unsigned char *index,const uint32_t *palette,int width,int height,uint32_t background,SgGpuStats *stats);
 void sg_gpu_close(void);
 /* Optional overlay drawn over the scene at full screen size: fill writes up
  * to max_w x max_h RGBA pixels (rows of *w) and returns 0 when there is none.

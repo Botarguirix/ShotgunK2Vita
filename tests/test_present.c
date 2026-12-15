@@ -19,7 +19,18 @@ int main(int argc,char **argv){
   assert(sg_render_pool_start(workers,NULL)==workers);sg_render_pool_present(parallel,width,height);sg_render_pool_stop();
   assert(!memcmp(serial,parallel,size));for(int i=0;i<64;i++)assert(((unsigned char *)parallel)[size+i]==0xa5);
  }
+ /* Indexed GPU path: only with the overlay kept out of the scene; the palette
+  * expansion must equal the CPU conversion pixel for pixel. */
+ {uint32_t pal[256];assert(!sg_present_indexed(pal,320,180));
+  sg_graphics_set_overlay_separate(1);
+  const unsigned char *idx=sg_present_indexed(pal,320,180);assert(idx);assert(!sg_present_indexed(pal,160,90));
+  sg_present(source,320,180);
+  for(int i=0;i<320*180;i++)assert(source[i]==pal[idx[i]]);
+  assert(!luaL_dostring(L,"pal(7,11);cls(2);rectfill(10,10,90,90,7);pal()"));
+  sg_present(source,320,180);idx=sg_present_indexed(pal,320,180);assert(idx);
+  for(int i=0;i<320*180;i++)assert(source[i]==pal[idx[i]]);
+  sg_graphics_set_overlay_separate(0);}
  assert(!luaL_dostring(L,"camera(4,5);cls(0);spritesheet('hdtext');sprgrid(16);aspr(0,40,40,0,.5,.5);circ(40,40,4,7)"));
  sg_present(serial,width,height);
- free(serial);free(parallel);free(source);sg_graphics_close();lua_close(L);puts("PRESENT_SERIAL_PARALLEL_AND_SCALE_PASSED");return 0;
+ free(serial);free(parallel);free(source);sg_graphics_close();lua_close(L);puts("PRESENT_SERIAL_PARALLEL_INDEXED_AND_SCALE_PASSED");return 0;
 }

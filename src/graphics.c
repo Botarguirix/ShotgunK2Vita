@@ -515,6 +515,14 @@ void sg_present_rows(uint32_t *p,int width,int height,int first,int last){
  }
 }
 void sg_present(uint32_t *p,int width,int height){sg_present_rows(p,width,height,0,height);}
+const unsigned char *sg_present_indexed(uint32_t palette[256],int width,int height){
+ Surface *s=&surfaces[0];
+ if(!s->p||output_divisor!=1||s->w!=width||s->h!=height||sg_ui_current_notice())return NULL;
+ /* An overlay merged into the scene needs per-pixel CPU work. */
+ if(!overlay_separate)for(int i=0;i<count;i++)if(!strcmp(surfaces[i].key,"hdtext")&&surfaces[i].p)return NULL;
+ for(int i=0;i<256;i++)palette[i]=colors[displaymap[i]];
+ return s->p;
+}
 void sg_graphics_set_overlay_separate(int on){overlay_separate=on;}
 /* hdtext's overlay (2x the scene) as display pixels, its key 255 fully
  * transparent; downsampled into the 320x180 scene its text lost every

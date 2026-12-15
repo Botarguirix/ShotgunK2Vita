@@ -11,7 +11,8 @@ int main(int argc,char**argv){
   int error=ok&&!sg_host_eval("shoot(false,squares[1])")&&strstr(sg_error(),"nil value");
   printf("OLD_GAMEOVER_ERROR=%d\n",error);sg_close();return !error;
  }
- if(ok)ok=sg_host_eval("assert(test_left==0);shoot(false,squares[1]);gameover()");
+ /* Steam 1.623b: shoot() is a local of the mode closure, so the game-over path is driven through gameover() directly. */
+ if(ok)ok=sg_host_eval("assert(test_left==0);gameover()");
  for(int i=0;ok&&i<300;i++)ok=sg_step(i%30==0?SG_CROSS|SG_R:0,128,128,220,128,0,160,90);
  if(ok)ok=sg_host_eval("NO_INTRO=true;set_mode('throne');mode.start()")&&idle(720);
  if(ok)ok=sg_host_eval("assert(hero and hero.sq and not hero.dead and playing);test_sq=hero.sq");

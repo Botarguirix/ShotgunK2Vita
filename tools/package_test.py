@@ -14,12 +14,14 @@ from iteration_manifest import finalize
 root=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--vpk-only',action='store_true',required=True)
-p.add_argument('--steam-build',type=Path,default=root/'build-iterations/00.78-steam-alpha')
-p.add_argument('--legacy-build',type=Path,default=root/'build-iterations/00.78-legacy-alpha')
+p.add_argument('--steam-build',type=Path,default=None)
+p.add_argument('--legacy-build',type=Path,default=None,help='Retired APK 1.5 variant; omit')
 p.add_argument('--output',type=Path,help='New, nonexistent delivery directory')
 a=p.parse_args()
 version=re.search(r'set\(SG_BUILD_VERSION "([^"]+)"\)',(root/'CMakeLists.txt').read_text()).group(1)
-items=[('steam',a.steam_build,'ShotgunKing2Vita-steam.vpk','SGKV00002'),('1.5',a.legacy_build,'ShotgunKing2Vita-performance.vpk','SGKV00001')]
+steam_build=a.steam_build or root/'build-iterations'/version
+items=[('steam',steam_build,'ShotgunKing2Vita-steam.vpk','SGKV00002')]
+if a.legacy_build:items.append(('1.5',a.legacy_build,'ShotgunKing2Vita-performance.vpk','SGKV00001'))
 checks={}
 for variant,build,name,title in items:
     record=validate(build/name,require_art=True)
@@ -36,7 +38,7 @@ for variant,build,name,title in items:
         with zipfile.ZipFile(build/name) as z:
             if z.read('sce_sys/'+asset)!=(root/'private/livearea'/asset).read_bytes():raise ValueError('Non-neutral artwork')
     checks[variant]=record
-out=a.output or root/'artifacts/prereleases/v0.78-alpha'/('run-'+uuid.uuid4().hex)
+out=a.output or root/'artifacts/iterations'/version
 out.mkdir(parents=True,exist_ok=False)
 for variant,build,name,title in items:
     shutil.copy2(build/name,out/name)
@@ -53,6 +55,6 @@ for name in filter(None,tracked):
     target=snapshot/name;target.parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(source,target)
 (out/'validation.json').write_text(json.dumps(checks,indent=2),encoding='utf-8')
-(out/'iteration.json').write_text(json.dumps({'version':version,'release':'0.78 alpha','upload_only':[item[2] for item in items]},indent=2))
-finalize(root,out,version,evidence_dir=root/'reports/release-0.78-alpha')
+(out/'iteration.json').write_text(json.dumps({'version':version,'release':'iteration '+version,'upload_only':[item[2] for item in items]},indent=2))
+finalize(root,out,version,evidence_dir=root/'reports/iterations'/version)
 print(str(out))
