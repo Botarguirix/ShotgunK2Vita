@@ -10,7 +10,7 @@
 
 ### Versión
 
-**1.0** (build **01.00**, app `SGKV00002`, título de LiveArea **ShotgunK2Vita**). Runtime homebrew en C que ejecuta Lua/LuaJIT con una implementación parcial de SUGAR para PS Vita. No ejecuta el EXE de Windows. Los datos del usuario viven en `ux0:data/shotgunk2vita_steam/`. El VPK no incluye recursos comerciales.
+**1.0** (build **01.01**, app `SGKV00002`, título de LiveArea **ShotgunK2Vita**). Runtime homebrew en C que ejecuta Lua/LuaJIT con una implementación parcial de SUGAR para PS Vita. No ejecuta el EXE de Windows. Los datos del usuario viven en `ux0:data/shotgunk2vita_steam/`. El VPK no incluye recursos comerciales.
 
 **Soporta MODS:** los mods de Workshop de The Final Checkmate funcionan sin modificarlos (probados: SGK Extra, Better Codex, Glacies' Extra Features, Royal Card Lab, Glacies' Collection y Glac Terminal).
 
@@ -44,7 +44,7 @@ Hay instalador SGR, audio Vorbis, gráficos, fuentes, controles, touch, mods y g
 
 ### Version
 
-**1.0** (build **01.00**, app `SGKV00002`, LiveArea title **ShotgunK2Vita**). A homebrew C runtime for PS Vita that runs Lua/LuaJIT with a partial SUGAR implementation. It does not run the Windows EXE. User data lives in `ux0:data/shotgunk2vita_steam/`. The VPK ships no commercial assets.
+**1.0** (build **01.01**, app `SGKV00002`, LiveArea title **ShotgunK2Vita**). A homebrew C runtime for PS Vita that runs Lua/LuaJIT with a partial SUGAR implementation. It does not run the Windows EXE. User data lives in `ux0:data/shotgunk2vita_steam/`. The VPK ships no commercial assets.
 
 **Supports MODS:** Workshop mods for The Final Checkmate run unmodified (tested: SGK Extra, Better Codex, Glacies' Extra Features, Royal Card Lab, Glacies' Collection and Glac Terminal).
 

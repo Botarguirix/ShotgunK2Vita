@@ -91,7 +91,7 @@ static unsigned input(unsigned v){unsigned out=0;
  if(v&SCE_CTRL_SELECT)out|=SG_SELECT;
  return out;}
 extern int sg_audio_debug_nomusic;
-typedef struct {int cpu,workers,copy_mode,profile,renderer,divisor,fps_limit,lua_jit,replay,front_touch,indexed,draw_skip,debug;} Config;
+typedef struct {int cpu,workers,copy_mode,profile,renderer,divisor,fps_limit,lua_jit,replay,front_touch,indexed,draw_skip,debug,overlay_p8;} Config;
 /* Experimental front touch as the game's mouse: one finger only moves the
  * cursor; holding it still for TOUCH_HOLD frames presses the left button so
  * the finger then drags. A second finger is a left click (held while both
@@ -119,9 +119,9 @@ static Config settings(void){
   * silently disable measurements or revert the requested 500 MHz profile. */
 #ifdef SG_STEAM_SGR_EXPERIMENTAL
  /* data.sgr installs ship no performance.cfg: default to full resolution. */
- Config c={500,3,2,1,1,1,60,0,0,1,1,0,0};
+ Config c={500,3,2,1,1,1,60,0,0,1,1,0,0,1};
 #else
- Config c={500,3,2,1,1,2,60,0,0,0,1,0,0};
+ Config c={500,3,2,1,1,2,60,0,0,0,1,0,0,0};
 #endif
  FILE *f=fopen(SG_DATA_ROOT "/performance.cfg","r");
 #ifdef SG_STEAM_SGR_EXPERIMENTAL
@@ -140,6 +140,7 @@ static Config settings(void){
   if(!strcmp(key,"front_touch"))c.front_touch=value!=0;
   if(!strcmp(key,"indexed_present"))c.indexed=value!=0;
   if(!strcmp(key,"draw_skip"))c.draw_skip=value!=0;
+  if(!strcmp(key,"overlay_p8"))c.overlay_p8=value!=0;
   if(!strcmp(key,"debug"))c.debug=value;/* bit0: flush CSV on the main thread, bit1: mute music (bisect aids) */
   if(!strcmp(key,"profile_funcs"))sg_set_profile_funcs(value);
   if(!strcmp(key,"profile_lines"))sg_set_profile_lines(value);
@@ -194,7 +195,7 @@ static const char *run_gpu(Config config,FILE *log){
 #endif
 #ifdef SG_STEAM_SGR_EXPERIMENTAL
  /* HD text (hdtext overlay, 640x360) as its own GPU layer, not 320x180. */
- if(config.divisor==1){sg_graphics_set_overlay_separate(1);sg_gpu_set_overlay(sg_overlay_export);}
+ if(config.divisor==1){sg_graphics_set_overlay_separate(1);sg_gpu_set_overlay(sg_overlay_export);if(config.indexed&&config.overlay_p8)sg_gpu_set_overlay_p8(sg_overlay_export_p8);}
  if(log){fprintf(log,"hd_overlay_layer=%d\n",config.divisor==1);fflush(log);}
 #endif
  SgReplay replay;sg_replay_start(&replay,config.replay,SG_DATA_ROOT,log);
@@ -247,7 +248,7 @@ static const char *run_gpu(Config config,FILE *log){
   uint64_t frame_duration=end-last_end;last_end=end;elapsed+=frame_duration;window_frames++;
   if(end-window_time>=500000){snprintf(metrics,sizeof(metrics),"FPS %u U %u D %u P %u CPU %d W %d",elapsed?(unsigned)(window_frames*1000000ULL/elapsed):0,(unsigned)(sg_perf.update_us/1000),(unsigned)(sg_perf.draw_us/1000),(unsigned)((present_end-present_start)/1000),scePowerGetArmClockFrequency(),workers);window_time=end;window_frames=0;elapsed=0;}
   if(csv)fprintf(csv,"%u,%.3f,%.3f,%.3f,%.3f,%.3f,%llu,%llu,%.3f,%llu,%d,%d,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%llu,%llu,%llu,1,%.3f,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu",frames,sg_perf.update_us/1000.0,sg_perf.draw_us/1000.0,(present_end-present_start)/1000.0,gpu.wait_us/1000.0,frame_duration/1000.0,(unsigned long long)sg_perf.glyph_hits,(unsigned long long)sg_perf.glyph_misses,sg_perf.font_build_us/1000.0,(unsigned long long)sg_perf.blit_pixels,workers,scePowerGetArmClockFrequency(),render.worker_us[0]/1000.0,render.worker_us[1]/1000.0,render.worker_us[2]/1000.0,copy_us/1000.0,running,0,0,(unsigned long long)sg_perf.input_calls,(unsigned long long)sg_perf.input_evaluations,(unsigned long long)sg_perf.input_parses,gpu.submit_us/1000.0, (unsigned long long)sg_perf.entities,(unsigned long long)sg_perf.entity_updates,(unsigned long long)sg_perf.entity_draws,(unsigned long long)sg_perf.palette_resets,(unsigned long long)sg_perf.palette_suppressed,(unsigned long long)sg_perf.sprite_calls,(unsigned long long)sg_perf.shadow_calls,(unsigned long long)sg_perf.shadow_pixels,(unsigned long long)sg_perf.shadow_fallbacks);if(csv)sg_perf_extra_row(csv,config.divisor==2?160:320,config.divisor==2?90:180);
-  if(end-flush_time>=250000){if(running)sg_report_movement();if((config.debug&1)&&csv)fflush(csv);sg_diag_memory(sg_lua_memory_kb(),sg_graphics_memory_kb());if(log){fprintf(log,"native_frames=%u running=%d renderer=gpu render_workers=%d upload_us=%llu submit_us=%llu wait_us=%llu lua_kb=%u surface_kb=%u phases_us n=%u pre=%u step=%u mid=%u disp=%u tail=%u sleep=%u skipped=%u %s\n",frames,running,workers,(unsigned long long)gpu.upload_us,(unsigned long long)gpu.submit_us,(unsigned long long)gpu.wait_us,sg_lua_memory_kb(),sg_graphics_memory_kb(),ph_n,ph_n?(unsigned)(ph_pre/ph_n):0,ph_n?(unsigned)(ph_step/ph_n):0,ph_n?(unsigned)(ph_mid/ph_n):0,ph_n?(unsigned)(ph_disp/ph_n):0,ph_n?(unsigned)(ph_tail/ph_n):0,ph_n?(unsigned)(ph_sleep/ph_n):0,skipped_total,metrics);}ph_pre=ph_step=ph_mid=ph_disp=ph_tail=ph_sleep=0;ph_n=0;flush_time=end;}
+  if(end-flush_time>=250000){unsigned ovr,ovc,ovk;sg_overlay_stats(&ovr,&ovc,&ovk);if(running)sg_report_movement();if((config.debug&1)&&csv)fflush(csv);sg_diag_memory(sg_lua_memory_kb(),sg_graphics_memory_kb());if(log){fprintf(log,"native_frames=%u running=%d renderer=gpu render_workers=%d upload_us=%llu scene_us=%llu overlay_us=%llu submit_us=%llu wait_us=%llu lua_kb=%u surface_kb=%u ov_rows=%u ov_calls=%u ov_clean=%u phases_us n=%u pre=%u step=%u mid=%u disp=%u tail=%u sleep=%u skipped=%u %s\n",frames,running,workers,(unsigned long long)gpu.upload_us,(unsigned long long)gpu.scene_us,(unsigned long long)gpu.overlay_us,(unsigned long long)gpu.submit_us,(unsigned long long)gpu.wait_us,sg_lua_memory_kb(),sg_graphics_memory_kb(),ovr,ovc,ovk,ph_n,ph_n?(unsigned)(ph_pre/ph_n):0,ph_n?(unsigned)(ph_step/ph_n):0,ph_n?(unsigned)(ph_mid/ph_n):0,ph_n?(unsigned)(ph_disp/ph_n):0,ph_n?(unsigned)(ph_tail/ph_n):0,ph_n?(unsigned)(ph_sleep/ph_n):0,skipped_total,metrics);}ph_pre=ph_step=ph_mid=ph_disp=ph_tail=ph_sleep=0;ph_n=0;flush_time=end;}
   if(config.draw_skip&&running){int64_t b=1000000/sg_get_fps_limit();skip_debt+=(int64_t)frame_duration-b;if(skip_debt<0)skip_debt=0;if(skip_debt>4*b)skip_debt=4*b;skip_flag=!skipped_now&&skip_debt>b/2;}
   uint64_t frame_budget=1000000ULL/(unsigned)sg_get_fps_limit();uint64_t t_sl=sg_now_us();uint64_t frame_spent=t_sl-frame_start;if(frame_spent<frame_budget)sceKernelDelayThread((unsigned)(frame_budget-frame_spent));ph_tail+=t_sl-end;ph_sleep+=sg_now_us()-t_sl;
   frames++;
@@ -270,7 +271,7 @@ int main(void){
  FILE *log=sg_diag_open("runtime.log");
  if(!log)log=fopen(SG_DATA_ROOT "/runtime.log","a");
  Config config=settings();
- if(log){setvbuf(log,NULL,_IOLBF,4096);fprintf(log,"build=performance-%s name=%s fps_limit=%d hud=removed diagnostics_started=%d session=%s\n",SG_BUILD_VERSION,SG_BUILD_NAME,config.fps_limit,diagnostic_started,sg_diag_directory());}
+ if(log){setvbuf(log,NULL,(config.debug&1)?_IOLBF:_IOFBF,16384);fprintf(log,"build=performance-%s name=%s fps_limit=%d hud=removed diagnostics_started=%d session=%s\n",SG_BUILD_VERSION,SG_BUILD_NAME,config.fps_limit,diagnostic_started,sg_diag_directory());}
  int old_clock=scePowerGetArmClockFrequency();int clock_rc=scePowerSetArmClockFrequency(config.cpu);
  sg_graphics_set_output_divisor(config.divisor);
  sg_diag_thread(SG_THREAD_MAIN,sceKernelGetThreadId());

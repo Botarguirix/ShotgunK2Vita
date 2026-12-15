@@ -1,5 +1,8 @@
 # Entregas / Deliveries
 
+ES: 01.01: log con búfer, capa HD indexada y hash de filas; consola 52,9 → 57,8 fps medios (repetición grabada, entrega privada con parches). Ver docs/STATUS_ITERATION101.md.
+EN: 01.01: buffered log, indexed HD layer and row hashing; console 52.9 to 57.8 mean fps (recorded replay, private delivery with patches).
+
 ES: 1.0 (build 01.00, Steam SGKV00002): primera versión estable pública. Soporta mods (instalación por .zip, protección de mods sin contenido, contornos de movimiento visibles). Ver docs/STATUS_ITERATION100.md.
 EN: 1.0 (build 01.00, Steam SGKV00002): first stable public release. Mod support (drop-in zips, contentless-mod protection, visible move outlines).
 

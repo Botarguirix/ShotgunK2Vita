@@ -130,8 +130,18 @@ static int newsrf(lua_State *L){int id;if(lua_isnumber(L,1)){char key[64];snprin
   else{fprintf(stdout,"newsrf: unsupported surface data '%.40s' for '%s', using empty 1x1\n",data,name);id=create(L,name,1,1);}}
  lua_pushstring(L,surfaces[id].key);return 1;}
 static int palette(lua_State *L){if(lua_gettop(L)){if(lua_istable(L,1)){int n=(int)lua_objlen(L,1);if(n>0)palette_count=n<256?n:256;for(int i=0;i<n&&i<256;i++){lua_rawgeti(L,1,i+1);unsigned c=(unsigned)lua_tointeger(L,-1);lua_pop(L,1);colors[i]=0xff000000u|((c>>16)&255)|(c&0xff00)|((c&255)<<16);}}else load(L,luaL_checkstring(L,1),"_palette",1);}lua_newtable(L);for(int i=0;i<palette_count;i++){unsigned c=colors[i];lua_pushinteger(L,((c&255)<<16)|(c&0xff00)|((c>>16)&255));lua_rawseti(L,-2,i+1);}return 1;}
-static int overlay_touched=1;
-static int target(lua_State *L){dst=lua_gettop(L)?locate(L,luaL_checkstring(L,1)):0;if(dst&&!strcmp(surfaces[dst].key,"hdtext"))overlay_touched=1;return 0;}
+static int overlay_touched=1,overlay_touched_p8=1;
+/* Row compare for the overlay diff. newlib's memcmp is a byte loop on ARM and
+ * cost ~1.6 ms per frame on 640x360; word compares are an exact replacement. */
+static int rows_equal(const unsigned char *a,const unsigned char *b,int n){
+ if((((uintptr_t)a|(uintptr_t)b|(uintptr_t)n)&3)==0){
+  const uint32_t *x=(const uint32_t*)a,*y=(const uint32_t*)b;
+  for(int i=0,w=n>>2;i<w;i++)if(x[i]!=y[i])return 0;
+  return 1;
+ }
+ return !memcmp(a,b,(size_t)n);
+}
+static int target(lua_State *L){dst=lua_gettop(L)?locate(L,luaL_checkstring(L,1)):0;if(dst&&!strcmp(surfaces[dst].key,"hdtext"))overlay_touched=overlay_touched_p8=1;return 0;}
 static int spritesheet(lua_State *L){
  if(lua_gettop(L)){
   const char *key=luaL_checkstring(L,1);
@@ -551,9 +561,42 @@ int sg_overlay_export(uint32_t *p,int max_w,int max_h,int *w,int *h){
  uint32_t palette[256];for(int i=0;i<256;i++)palette[i]=colors[displaymap[i]]|0xff000000u;palette[255]=0;
  for(int y=0;y<o->h;y++){
   const unsigned char *src=o->p+(size_t)y*o->w;uint32_t *row=p+(size_t)y*o->w;
-  if(previous&&!full&&!memcmp(src,previous+(size_t)y*o->w,o->w))continue;
+  if(previous&&!full&&rows_equal(src,previous+(size_t)y*o->w,o->w))continue;
   for(int x=0;x<o->w;x++)row[x]=palette[src[x]];
   if(previous)memcpy(previous+(size_t)y*o->w,src,o->w);
+ }
+ return 1;
+}
+static unsigned ov_rows,ov_calls,ov_clean;
+void sg_overlay_stats(unsigned *rows,unsigned *calls,unsigned *clean){*rows=ov_rows;*calls=ov_calls;*clean=ov_clean;ov_rows=ov_calls=ov_clean=0;}
+/* Row hash instead of a previous-frame copy: a diff against a copy reads two
+ * 230 KB buffers (~1.2 ms on the Vita's memory); hashing reads one. Two
+ * interleaved 32-bit multiplicative lanes make accidental collisions
+ * negligible; a miss would only leave one stale row until the next change. */
+static uint64_t row_hash(const unsigned char *r,int n){
+ uint32_t a=0x811c9dc5u,b=0x9e3779b9u;int i=0;
+ if(((uintptr_t)r&3)==0){const uint32_t *w=(const uint32_t*)r;int words=n>>2;
+  for(;i+1<words;i+=2){a=(a+w[i])*0x9E3779B1u;b=(b+w[i+1])*0x85EBCA77u;}
+  if(i<words)a=(a+w[i])*0x9E3779B1u;i=words<<2;}
+ for(;i<n;i++)a=(a+r[i])*0x9E3779B1u;
+ return ((uint64_t)a<<32)|b;
+}
+int sg_overlay_export_p8(unsigned char *dst,int stride,int max_w,int max_h,int *w,int *h,uint32_t palette[256]){
+ Surface *o=NULL;for(int i=0;i<count;i++)if(!strcmp(surfaces[i].key,"hdtext")&&surfaces[i].p)o=&surfaces[i];
+ if(!o||o->w>max_w||o->h>max_h)return 0;
+ static uint64_t *hashes;static int hash_rows,hash_w;static unsigned char *hash_target;
+ int full=0;
+ if(hash_rows!=o->h||hash_w!=o->w||hash_target!=dst){free(hashes);hashes=malloc((size_t)o->h*sizeof(*hashes));hash_rows=hashes?o->h:0;hash_w=o->w;hash_target=dst;full=1;}
+ for(int i=0;i<256;i++)palette[i]=colors[displaymap[i]]|0xff000000u;palette[255]=0;
+ *w=o->w;*h=o->h;
+ ov_calls++;
+ if(!full&&!overlay_touched_p8){ov_clean++;return 1;}
+ overlay_touched_p8=0;
+ for(int y=0;y<o->h;y++){
+  const unsigned char *src=o->p+(size_t)y*o->w;
+  uint64_t hv=row_hash(src,o->w);
+  if(hashes){if(!full&&hashes[y]==hv)continue;hashes[y]=hv;}
+  ov_rows++;memcpy(dst+(size_t)y*stride,src,o->w);
  }
  return 1;
 }

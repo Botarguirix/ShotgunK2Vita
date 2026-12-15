@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-set(SG_BUILD_VERSION "01.00")
+set(SG_BUILD_VERSION "01.01")
 set(SG_BUILD_NAME "ShotgunKing2Vita")
 option(SG_LUAJIT_EXPERIMENTAL "Mark the experimental LuaJIT compatibility branch" OFF)
 option(SG_HOST_PROBE "Build a desktop Lua bootstrap probe" OFF)

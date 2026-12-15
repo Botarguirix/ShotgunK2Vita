@@ -29,6 +29,14 @@ int main(int argc,char **argv){
   assert(!luaL_dostring(L,"pal(7,11);cls(2);rectfill(10,10,90,90,7);pal()"));
   sg_present(source,320,180);idx=sg_present_indexed(pal,320,180);assert(idx);
   for(int i=0;i<320*180;i++)assert(source[i]==pal[idx[i]]);
+  /* The indexed overlay must expand to exactly the RGBA overlay. */
+  {static uint32_t rgba[640*360];static unsigned char p8[640*360];uint32_t opal[256];int w1=0,h1=0,w2=0,h2=0;
+   assert(sg_overlay_export(rgba,640,360,&w1,&h1));assert(sg_overlay_export_p8(p8,640,640,360,&w2,&h2,opal));
+   assert(w1==w2&&h1==h2&&w1==640&&h1==360);
+   for(int i=0;i<640*360;i++){if(rgba[i]!=opal[p8[i]]){fprintf(stderr,"i=%d rgba=%08x idx=%d pal=%08x\n",i,rgba[i],p8[i],opal[p8[i]]);abort();}}
+   assert(!luaL_dostring(L,"target('hdtext');rectfill(100,100,140,130,12);target()"));
+   assert(sg_overlay_export(rgba,640,360,&w1,&h1));assert(sg_overlay_export_p8(p8,640,640,360,&w2,&h2,opal));
+   for(int i=0;i<640*360;i++){if(rgba[i]!=opal[p8[i]]){fprintf(stderr,"i=%d rgba=%08x idx=%d pal=%08x\n",i,rgba[i],p8[i],opal[p8[i]]);abort();}}}
   sg_graphics_set_overlay_separate(0);}
  assert(!luaL_dostring(L,"camera(4,5);cls(0);spritesheet('hdtext');sprgrid(16);aspr(0,40,40,0,.5,.5);circ(40,40,4,7)"));
  sg_present(serial,width,height);
