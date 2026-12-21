@@ -202,6 +202,16 @@ static int file_read(lua_State *L) {
     if(size<0 || size>16*1024*1024){fclose(f);return luaL_error(L,"Invalid file size");}
     char *data=malloc((size_t)size+1);if(!data){fclose(f);return luaL_error(L,"Out of memory");}
     size_t got=fread(data,1,(size_t)size,f);fclose(f);
+    /* Language files may use accented letters. The game's pixel font already assigns the codepoints of
+     * e/e/e/o/u with accents (menu icons), so those five become U+E0xx, which the font draws as letters. */
+    if(!strncmp(luaL_checkstring(L,1),"lang/",5)){
+        char *out=malloc(got*3/2+4);
+        if(out){size_t o=0;for(size_t i=0;i<got;i++){
+            if(data[i]==(char)0xc3&&i+1<got){unsigned char n=(unsigned char)data[i+1];
+                if(n==0xa9||n==0xa8||n==0xaa||n==0xb4||n==0xbb){unsigned cp=0xe000u|(0xc0u+(n&0x3f));out[o++]=(char)(0xe0|(cp>>12));out[o++]=(char)(0x80|((cp>>6)&0x3f));out[o++]=(char)(0x80|(cp&0x3f));i++;continue;}}
+            out[o++]=data[i];}
+         free(data);data=out;got=o;}
+    }
     lua_pushlstring(L,data,got);free(data);return 1;
 }
 /* all() cursors follow array shifts performed by add/del. A closure owns its

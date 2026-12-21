@@ -412,7 +412,23 @@ static int selectfont(lua_State *L){
  }
  return luaL_error(L,"Unknown font %s",luaL_optstring(L,1,"default"));}
 static unsigned codepoint(const unsigned char **text){const unsigned char *p=*text;unsigned c=*p++;if(c>=0xc0&&c<0xe0&&*p)c=((c&31)<<6)|(*p++&63);else if(c>=0xe0&&c<0xf0&&p[0]&&p[1]){c=((c&15)<<12)|((p[0]&63)<<6)|(p[1]&63);p+=2;}*text=p;return c;}
-static int advance(Font *f,unsigned c){if(c==' ')return f->space;if(f->ttf)return cached_glyph(f,c)->advance;if(c<256&&f->glyph_index[c]>=0)return f->gw[f->glyph_index[c]]+1;return 4;}
+/* The game's pixel "pico" font has no accented letters. Latin-1 text composes them from the plain
+ * capital glyph (the game upper-cases pico text): a one-pixel mark on the spare row above the letter
+ * (the 6-pixel line pitch leaves that row empty) and, for the inverted ? and !, the glyph flipped.
+ * U+E0xx stands for Latin-1 xx: lang files are remapped on read for the five letters whose
+ * codepoints the font already uses for menu icons. */
+static const struct{unsigned char cp,base,mark;} accent_table[]={
+ {0xe1,'A',1},{0xe9,'E',1},{0xed,'I',1},{0xf3,'O',1},{0xfa,'U',1},{0xc1,'A',1},{0xc9,'E',1},{0xcd,'I',1},{0xd3,'O',1},{0xda,'U',1},
+ {0xe0,'A',2},{0xe8,'E',2},{0xec,'I',2},{0xf2,'O',2},{0xf9,'U',2},{0xc0,'A',2},{0xc8,'E',2},{0xcc,'I',2},{0xd2,'O',2},{0xd9,'U',2},
+ {0xe2,'A',3},{0xea,'E',3},{0xee,'I',3},{0xf4,'O',3},{0xfb,'U',3},{0xc2,'A',3},{0xca,'E',3},{0xce,'I',3},{0xd4,'O',3},{0xdb,'U',3},
+ {0xe4,'A',4},{0xeb,'E',4},{0xef,'I',4},{0xf6,'O',4},{0xfc,'U',4},{0xc4,'A',4},{0xcb,'E',4},{0xcf,'I',4},{0xd6,'O',4},{0xdc,'U',4},
+ {0xf1,'N',5},{0xd1,'N',5},{0xbf,'?',6},{0xa1,'!',6}};
+static int compose_glyph(const Font *f,unsigned cp,int *base_glyph,int *mark){
+ if(cp>=0xe000&&cp<=0xe0ff)cp&=0xff;
+ if(cp<0xa1||cp>0xfc)return 0;
+ for(size_t i=0;i<sizeof(accent_table)/sizeof(accent_table[0]);i++)if(accent_table[i].cp==cp){int g=f->glyph_index[accent_table[i].base];if(g<0)return 0;*base_glyph=g;*mark=accent_table[i].mark;return 1;}
+ return 0;}
+static int advance(Font *f,unsigned c){if(c==' ')return f->space;if(f->ttf)return cached_glyph(f,c)->advance;if(c<256&&f->glyph_index[c]>=0)return f->gw[f->glyph_index[c]]+1;{int bg,mk;if(compose_glyph(f,c,&bg,&mk))return f->gw[bg]+1;}return 4;}
 static void stamp_mask(const unsigned char *mask,int stride,int w,int h,int x,int y,int threshold,int c){
  Surface *s=&surfaces[dst];x-=camx;y-=camy;
  int x0=0,y0=0,x1=w,y1=h;
@@ -427,7 +443,7 @@ static void stamp_mask(const unsigned char *mask,int stride,int w,int h,int x,in
   for(int xx=x0;xx<x1;xx+=step,row+=step)if(source[xx]>=threshold){if(fast)*row=value;else triangle_pixel(x+xx,y+yy,c);}
  }
 }
-static int drawtext(const char *str,int x,int y,int c,int draw){Font *f=&fonts[current_font];int start=x;const unsigned char *p=(const unsigned char *)str;while(*p){unsigned cp=codepoint(&p);if(cp=='\n'){x=start;y+=f->h;continue;}if(draw&&cp!=' '){if(f->ttf){Glyph *g=cached_glyph(f,cp);if(g->p)stamp_mask(g->p,g->w,g->w,g->h,x+g->ox,y+(f->dy_set?f->dy:f->h)+g->oy,100,c);}else if(cp<256&&f->glyph_index[cp]>=0){int g=f->glyph_index[cp];Surface *s=&surfaces[f->surface];stamp_mask(s->p+f->gx[g],s->w,f->gw[g],s->h-1,x,y,1,c);}}x+=advance(f,cp);}return x;}
+static int drawtext(const char *str,int x,int y,int c,int draw){Font *f=&fonts[current_font];int start=x;const unsigned char *p=(const unsigned char *)str;while(*p){unsigned cp=codepoint(&p);if(cp=='\n'){x=start;y+=f->h;continue;}if(draw&&cp!=' '){if(f->ttf){Glyph *g=cached_glyph(f,cp);if(g->p)stamp_mask(g->p,g->w,g->w,g->h,x+g->ox,y+(f->dy_set?f->dy:f->h)+g->oy,100,c);}else if(cp<256&&f->glyph_index[cp]>=0){int g=f->glyph_index[cp];Surface *s=&surfaces[f->surface];stamp_mask(s->p+f->gx[g],s->w,f->gw[g],s->h-1,x,y,1,c);}else{int bg,mk;if(compose_glyph(f,cp,&bg,&mk)){Surface *s=&surfaces[f->surface];int w=f->gw[bg];if(mk==6){for(int r=0;r<5;r++)stamp_mask(s->p+(size_t)r*s->w+f->gx[bg],s->w,w,1,x,y+4-r,1,c);}else{static const unsigned char one=1;stamp_mask(s->p+f->gx[bg],s->w,w,s->h-1,x,y,1,c);if(mk==1)stamp_mask(&one,1,1,1,x+(w>=5?w-2:w-1),y-1,1,c);else if(mk==2)stamp_mask(&one,1,1,1,x+(w>=5?1:0),y-1,1,c);else if(mk==3)stamp_mask(&one,1,1,1,x+w/2,y-1,1,c);else if(mk==4){stamp_mask(&one,1,1,1,x+(w>=5?1:0),y-1,1,c);stamp_mask(&one,1,1,1,x+(w>=5?w-2:w-1),y-1,1,c);}else if(mk==5){for(int k=(w>=5?1:0);k<(w>=5?w-1:w);k++)stamp_mask(&one,1,1,1,x+k,y-1,1,c);}}}}}x+=advance(f,cp);}return x;}
 static int text(lua_State *L){const char *str=luaL_checkstring(L,1);if(lua_gettop(L)<3){fprintf(stdout,"%s\n",str);lua_pushinteger(L,0);return 1;}int x=luaL_checkint(L,2),y=luaL_checkint(L,3),c=luaL_optint(L,4,ink);lua_pushinteger(L,drawtext(str,x,y,c,1));return 1;}
 static int width(lua_State *L){lua_pushinteger(L,drawtext(luaL_checkstring(L,1),0,0,ink,0));return 1;}
 static int bprint(lua_State *L){const char *str=luaL_checkstring(L,1);int start=luaL_checkint(L,2),x=start,y=luaL_checkint(L,3),w=luaL_checkint(L,4),c=luaL_optint(L,5,ink);const unsigned char *p=(const unsigned char *)str;while(*p){const unsigned char *begin=p;unsigned cp=codepoint(&p);int a=advance(&fonts[current_font],cp);if(cp=='\n'||x+a>start+w){x=start;y+=fonts[current_font].h;if(cp=='\n')continue;}char glyph[8]={0};size_t n=(size_t)(p-begin);if(n<sizeof(glyph))memcpy(glyph,begin,n);drawtext(glyph,x,y,c,1);x+=a;}lua_pushinteger(L,y+fonts[current_font].h);return 1;}

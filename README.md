@@ -1,4 +1,4 @@
-# ShotgunKing2Vita — 1.0.1
+# ShotgunKing2Vita — 1.0.2
 
 > **Aviso legal:** proyecto no oficial, sin relación con los autores del juego. No incluye ni distribuye archivos del juego. Requiere una copia **legal y propia** de Steam «The Final Checkmate» **1.623b**. No se da soporte a copias piratas ni a otras versiones.
 >
@@ -10,9 +10,13 @@
 
 ### Versión
 
-**1.0.1** (build **01.01**, app `SGKV00002`, título de LiveArea **ShotgunK2Vita**). Runtime homebrew en C que ejecuta Lua/LuaJIT con una implementación parcial de SUGAR para PS Vita. No ejecuta el EXE de Windows. Los datos del usuario viven en `ux0:data/shotgunk2vita_steam/`. El VPK no incluye recursos comerciales.
+**1.0.2** (build **01.02**, app `SGKV00002`, título de LiveArea **ShotgunK2Vita**). Runtime homebrew en C que ejecuta Lua/LuaJIT con una implementación parcial de SUGAR para PS Vita. No ejecuta el EXE de Windows. Los datos del usuario viven en `ux0:data/shotgunk2vita_steam/`. El VPK no incluye recursos comerciales.
 
 **Soporta MODS:** los mods de Workshop de The Final Checkmate funcionan sin modificarlos (probados: SGK Extra, Better Codex, Glacies' Extra Features, Royal Card Lab, Glacies' Collection y Glac Terminal).
+
+### Novedades de la 1.0.2
+
+- La fuente de texto del juego ahora dibuja á é í ó ú ü ñ ¿ ¡ (solo probado en PC; falta la prueba en consola). Con ello se pueden usar traducciones con acentos: copia un `<idioma>.txt` a `ux0:data/shotgunk2vita_steam/lang/` y elígelo en Opciones → Idioma. La traducción al español no se distribuye aquí.
 
 ### Novedades de la 1.0.1
 
@@ -50,9 +54,13 @@ Hay instalador SGR, audio Vorbis, gráficos, fuentes, controles, touch, mods y g
 
 ### Version
 
-**1.0.1** (build **01.01**, app `SGKV00002`, LiveArea title **ShotgunK2Vita**). A homebrew C runtime for PS Vita that runs Lua/LuaJIT with a partial SUGAR implementation. It does not run the Windows EXE. User data lives in `ux0:data/shotgunk2vita_steam/`. The VPK ships no commercial assets.
+**1.0.2** (build **01.02**, app `SGKV00002`, LiveArea title **ShotgunK2Vita**). A homebrew C runtime for PS Vita that runs Lua/LuaJIT with a partial SUGAR implementation. It does not run the Windows EXE. User data lives in `ux0:data/shotgunk2vita_steam/`. The VPK ships no commercial assets.
 
 **Supports MODS:** Workshop mods for The Final Checkmate run unmodified (tested: SGK Extra, Better Codex, Glacies' Extra Features, Royal Card Lab, Glacies' Collection and Glac Terminal).
+
+### What's new in 1.0.2
+
+- The in-game text font now draws á é í ó ú ü ñ ¿ ¡ (PC-tested only; console test pending). Translations with accents therefore work: copy a `<language>.txt` into `ux0:data/shotgunk2vita_steam/lang/` and pick it in Options → Language. The Spanish translation is not distributed here.
 
 ### What's new in 1.0.1
 

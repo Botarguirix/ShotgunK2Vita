@@ -1,5 +1,8 @@
 # Entregas / Deliveries
 
+ES: 01.02: acentos, ñ, ¿ y ¡ en la fuente pixel y traducción al español (archivo aparte, no publicado); pendiente prueba en consola. Ver docs/STATUS_ITERATION102.md.
+EN: 01.02: accents, ñ, ¿ and ¡ in the pixel font and a Spanish translation (separate file, not published); console test pending.
+
 ES: 01.01: log con búfer, capa HD indexada y hash de filas; consola 52,9 → 57,8 fps medios (repetición grabada, entrega privada con parches). Ver docs/STATUS_ITERATION101.md.
 EN: 01.01: buffered log, indexed HD layer and row hashing; console 52.9 to 57.8 mean fps (recorded replay, private delivery with patches).
 
