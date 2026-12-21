@@ -16,7 +16,7 @@
 
 ### Novedades de la 1.0.2
 
-- La fuente de texto del juego ahora dibuja á é í ó ú ü ñ ¿ ¡ (solo probado en PC; falta la prueba en consola). Con ello se pueden usar traducciones con acentos: copia un `<idioma>.txt` a `ux0:data/shotgunk2vita_steam/lang/` y elígelo en Opciones → Idioma. La traducción al español no se distribuye aquí.
+- La fuente de texto del juego ahora dibuja á é í ó ú ü ñ ¿ ¡ (probado en PC y en la Vita en el Códice; falta revisar el resto de pantallas). Con ello se pueden usar traducciones con acentos: copia un `<idioma>.txt` a `ux0:data/shotgunk2vita_steam/lang/` y elígelo en Opciones → Idioma. La traducción al español (`spanish.txt`) se publica como archivo aparte en el release 1.0.2.
 
 ### Novedades de la 1.0.1
 
@@ -60,7 +60,7 @@ Hay instalador SGR, audio Vorbis, gráficos, fuentes, controles, touch, mods y g
 
 ### What's new in 1.0.2
 
-- The in-game text font now draws á é í ó ú ü ñ ¿ ¡ (PC-tested only; console test pending). Translations with accents therefore work: copy a `<language>.txt` into `ux0:data/shotgunk2vita_steam/lang/` and pick it in Options → Language. The Spanish translation is not distributed here.
+- The in-game text font now draws á é í ó ú ü ñ ¿ ¡ (tested on PC and on the Vita in the Codex; other screens not yet reviewed). Translations with accents therefore work: copy a `<language>.txt` into `ux0:data/shotgunk2vita_steam/lang/` and pick it in Options → Language. The Spanish translation (`spanish.txt`) is published as a separate file in the 1.0.2 release.
 
 ### What's new in 1.0.1
 

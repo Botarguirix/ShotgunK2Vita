@@ -1,6 +1,6 @@
 # Build 01.02 — Steam (SGKV00002): acentos y ñ en la fuente pixel + traducción al español
 
-Base: 01.01 (1.0.1). Cambios de runtime nativo, públicos y sin parches Lua. La traducción es un archivo aparte que **no** va en el VPK ni en GitHub.
+Base: 01.01 (1.0.1). Cambios de runtime nativo, públicos y sin parches Lua. La traducción es un archivo aparte (no va dentro del VPK); se publica como archivo del release 1.0.2.
 
 ## Problema
 - El juego sólo trae `safe_english.txt`; los demás idiomas se activan si hay `lang/<idioma>.txt` (el menú Idioma los lista; los vacíos caen al inglés).
@@ -15,7 +15,7 @@ Base: 01.01 (1.0.1). Cambios de runtime nativo, públicos y sin parches Lua. La 
 ## Pruebas
 - PC (MinGW): `check_iteration_mingw.sh` PASS (hash de repetición sin cambios, `mod-zip`, `text-accents`). Comprobado además que el español carga (`play=Jugar`, 902 líneas, `lang_endonym=Español`) y que el menú y el HUD muestran el texto; las marcas de acento son de 1 píxel y se comprobaron por píxeles.
 - Comprobadas las 901 claves y los marcadores de la traducción frente al inglés con un script (claves iguales, sin duplicados).
-- **Consola: pendiente.** La Vita .63 no respondió al agente al intentar instalar (apagada o en reposo). Nada de esto está verificado en hardware.
+- **Consola (Vita .73, 2026-12-21):** VPK instalado, `spanish.txt` copiado y el español aplicado; en el Códice se ven «CÓDICE», «CARIÑO», «LÍDER», «ATRÁS» con tilde y ñ y la descripción de una carta cabe en su recuadro. No revisados: partida, tutorial, cartas al subir de piso, finales, FPS.
 
 ## Limitaciones conocidas
 - Una marca de 1 px es pequeña; ñ se ve como N con raya.
